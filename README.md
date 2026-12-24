@@ -6,7 +6,7 @@
 Sube, baja o silencia cada aplicación de tu Mac por separado, desde la barra de menú.</p>
 
 <p align="center">
-<a href="https://github.com/iTLSZ/matiz/releases/latest"><img src="https://img.shields.io/github/v/release/iTLSZ/matiz?label=descargar&color=29e0ff" alt="Descargar la última versión"></a>
+<a href="https://github.com/itlsz/Matiz/releases/latest"><img src="https://img.shields.io/github/v/release/itlsz/Matiz?label=descargar&color=29e0ff" alt="Descargar la última versión"></a>
 <img src="https://img.shields.io/badge/macOS-14.4%2B-5c9eff" alt="macOS 14.4 o posterior">
 <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-ff4db8" alt="Licencia MIT"></a>
 </p>
@@ -61,7 +61,7 @@ No instala controladores ni extensiones del sistema.
 
 **Necesitas** macOS 14.4 o posterior, en una Mac con Apple Silicon o Intel.
 
-1. Descarga `Matiz.dmg` desde la [última versión](https://github.com/iTLSZ/matiz/releases/latest).
+1. Descarga `Matiz.dmg` desde la [última versión](https://github.com/itlsz/Matiz/releases/latest).
 2. Ábrelo y arrastra **Matiz** a **Aplicaciones**.
 3. Abre Matiz desde Aplicaciones. La primera vez, macOS lo bloqueará porque no está notarizado por Apple.
 4. Ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el aviso sobre Matiz y pulsa **Abrir igualmente**.
@@ -146,8 +146,8 @@ xcode-select --install
 Después:
 
 ```bash
-git clone https://github.com/iTLSZ/matiz.git
-cd matiz
+git clone https://github.com/itlsz/Matiz.git
+cd Matiz
 ./construir.sh
 ```
 
@@ -195,7 +195,7 @@ Para proteger otra aplicación o mantenerla siempre dentro de Matiz mientras usa
 
 Las ideas, los errores y las mejoras son bienvenidos.
 
-- **¿Encontraste un error?** Abre un [issue](https://github.com/iTLSZ/matiz/issues) con tu versión de macOS, el modelo de tu Mac y los pasos para repetirlo.
+- **¿Encontraste un error?** Abre un [issue](https://github.com/itlsz/Matiz/issues) con tu versión de macOS, el modelo de tu Mac y los pasos para repetirlo.
 - **¿Quieres mejorar el código?** Haz un *fork*, crea una rama y envía un *pull request*. Explica qué cambia y cómo lo probaste.
 - **¿Tienes una Mac con Intel?** Contar si te funciona ya es una gran ayuda.
 

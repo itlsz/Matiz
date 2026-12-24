@@ -34,7 +34,7 @@ In Spanish, *matices* are the changes in intensity in music, from soft to loud. 
 
 **Requires** macOS 14.4 or later, on Apple Silicon or Intel.
 
-1. Download `Matiz.dmg` from the [latest release](https://github.com/iTLSZ/matiz/releases/latest).
+1. Download `Matiz.dmg` from the [latest release](https://github.com/itlsz/Matiz/releases/latest).
 2. Open it and drag **Matiz** to **Applications**.
 3. Open Matiz. macOS blocks it the first time because it isn't notarized by Apple.
 4. Go to **System Settings → Privacy & Security**, find the message about Matiz and click **Open Anyway**.
@@ -69,8 +69,8 @@ Audio is processed on your Mac in real time. Matiz doesn't record, store or send
 
 ```bash
 xcode-select --install
-git clone https://github.com/iTLSZ/matiz.git
-cd matiz
+git clone https://github.com/itlsz/Matiz.git
+cd Matiz
 ./construir.sh        # creates construido/Matiz.app
 ./construir.sh dmg    # also creates the disk image
 ```
