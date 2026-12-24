@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>Matiz</string>
+	<key>CFBundleExecutable</key>
+	<string>matiz</string>
+	<key>CFBundleIconFile</key>
+	<string>icono</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.itlsz.matiz</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>Matiz</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.4</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Lets you change the volume of each app separately. Audio is never recorded or sent.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 iTLSZ. MIT.</string>
+</dict>
+</plist>
