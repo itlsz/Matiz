@@ -25,12 +25,16 @@ func procesos() -> [AudioObjectID] {
   var L = [AudioObjectID](repeating: 0, count: Int(n) / 4)
   return AudioObjectGetPropertyData(sistema, &a, 0, nil, &n, &L) == noErr ? Array(L.prefix(Int(n) / 4)) : []
 }
+/// macOS sabe qué app pidió cada proceso ayudante (Safari, por ejemplo, suena desde uno del sistema).
+let responsable = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid").map { unsafeBitCast($0, to: (@convention(c) (pid_t) -> pid_t).self) }
+/// Servicios del sistema que suenan en nombre de una app sin decir de cuál.
+let servicios = ["/usr/libexec/avconferenced": "/System/Applications/FaceTime.app"]
+func rutaDe(_ pid: pid_t) -> String? { var b = [CChar](repeating: 0, count: 4096); return pid > 0 && proc_pidpath(pid, &b, 4096) > 0 ? String(cString: b) : nil }
 /// La app principal a la que pertenece un proceso (los navegadores suenan desde ayudantes internos).
 func appDe(_ pid: pid_t) -> String? {
-  var b = [CChar](repeating: 0, count: 4096)
-  guard proc_pidpath(pid, &b, 4096) > 0 else { return nil }
-  let r = String(cString: b); guard let f = r.range(of: ".app/") else { return nil }
-  return String(r[..<f.lowerBound]) + ".app"
+  func app(_ r: String) -> String? { r.range(of: ".app/").map { String(r[..<$0.lowerBound]) + ".app" } }
+  guard let r = rutaDe(pid) else { return nil }
+  return app(r) ?? servicios[r] ?? responsable.flatMap { rutaDe($0(pid)) }.flatMap(app)
 }
 
 // MARK: - Un canal: silencia la app y, si hace falta, la vuelve a sonar con otro volumen
