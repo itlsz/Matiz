@@ -91,7 +91,7 @@ La firma es local (`FIRMA` permite indicar otra). Al instalar una compilación n
 - No sube una app por encima de su volumen original.
 - No separa las pestañas de un navegador.
 - Las apps ajustadas suenan en estéreo y por la salida predeterminada.
-- FaceTime ya se detecta, pero falta confirmar en una llamada que baje el volumen y que no haya eco con altavoces.
+- Al bajar FaceTime con altavoces, falta confirmar que la otra persona no oiga eco.
 - No se ha probado en una Mac con Intel.
 
 ## Estilo
