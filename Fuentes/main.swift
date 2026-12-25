@@ -4,6 +4,7 @@ import AppKit
 import SwiftUI
 import CoreAudio
 import ServiceManagement
+import UniformTypeIdentifiers
 
 let ent = ProcessInfo.processInfo.environment
 setvbuf(stdout, nil, _IOLBF, 0)
@@ -30,11 +31,35 @@ let responsable = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility
 /// Servicios del sistema que suenan en nombre de una app sin decir de cuál.
 let servicios = ["/usr/libexec/avconferenced": "/System/Applications/FaceTime.app"]
 func rutaDe(_ pid: pid_t) -> String? { var b = [CChar](repeating: 0, count: 4096); return pid > 0 && proc_pidpath(pid, &b, 4096) > 0 ? String(cString: b) : nil }
-/// La app principal a la que pertenece un proceso (los navegadores suenan desde ayudantes internos).
-func appDe(_ pid: pid_t) -> String? {
-  func app(_ r: String) -> String? { r.range(of: ".app/").map { String(r[..<$0.lowerBound]) + ".app" } }
-  guard let r = rutaDe(pid) else { return nil }
-  return app(r) ?? servicios[r] ?? responsable.flatMap { rutaDe($0(pid)) }.flatMap(app)
+struct Origen { let id: String, nombre: String, icono: NSImage }
+/// Lo que suena sin una app detrás: avisos, voces y otros servicios de macOS.
+let delSistema = "sistema"
+func deApp(_ url: URL) -> Origen? {
+  guard url.path.hasSuffix(".app"), FileManager.default.fileExists(atPath: url.path) else { return nil }
+  // las apps de iPhone y algunos juegos no traen identificador a la vista: sirve su ruta
+  return Origen(id: Bundle(url: url)?.bundleIdentifier ?? url.path, nombre: FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: ""), icono: NSWorkspace.shared.icon(forFile: url.path))
+}
+/// La app a la que pertenece un proceso con audio. Siempre devuelve algo: ningún sonido queda fuera de la lista.
+func origen(_ pid: pid_t, _ objeto: AudioObjectID = 0) -> Origen {
+  // la app más externa: los navegadores suenan desde ayudantes que viven dentro de ella
+  func fuera(_ r: String) -> Origen? { r.range(of: ".app/").flatMap { deApp(URL(fileURLWithPath: String(r[..<$0.lowerBound]) + ".app")) } }
+  // macOS conoce la app aunque corra desde una copia temporal (OBS y Chrome lo hacen para poder actualizarse)
+  func conocida(_ p: pid_t) -> Origen? { NSRunningApplication(processIdentifier: p)?.bundleURL.flatMap(deApp) }
+  let r = rutaDe(pid) ?? "", interno = ["/System/Library/CoreServices/", "/System/Library/PrivateFrameworks/"]
+  let macOS = { Origen(id: delSistema, nombre: T("Sonidos de macOS", "macOS sounds"), icono: NSImage(named: NSImage.computerName) ?? NSImage()) }
+  // el Centro de control y similares son piezas de macOS, no apps que alguien abra
+  if interno.contains(where: r.hasPrefix), r != "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder" { return macOS() }
+  if let o = fuera(r) ?? servicios[r].flatMap({ deApp(URL(fileURLWithPath: $0)) }) ?? conocida(pid) { return o }
+  if let p = responsable?(pid), p > 0, p != pid, let o = rutaDe(p).flatMap(fuera) ?? conocida(p) { return o }
+  if r.isEmpty, objeto != 0, let b = texto(objeto, kAudioProcessPropertyBundleID), let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: b), let o = deApp(u) { return o }
+  if r.isEmpty || ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/"].contains(where: r.hasPrefix) { return macOS() }
+  // un programa suelto, como un juego en Java
+  return Origen(id: r, nombre: NSRunningApplication(processIdentifier: pid)?.localizedName ?? URL(fileURLWithPath: r).lastPathComponent, icono: NSWorkspace.shared.icon(forFile: r))
+}
+/// Los navegadores instalados: apps que abren tanto enlaces como páginas web.
+func navegadores() -> Set<String> {
+  func ids(_ u: [URL]) -> Set<String> { Set(u.compactMap { Bundle(url: $0)?.bundleIdentifier }) }
+  return ids(NSWorkspace.shared.urlsForApplications(toOpen: URL(string: "https://example.com")!)).intersection(ids(NSWorkspace.shared.urlsForApplications(toOpen: UTType.html)))
 }
 
 // MARK: - Un canal: silencia la app y, si hace falta, la vuelve a sonar con otro volumen
@@ -89,7 +114,7 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   let conOBS = ["com.spotify.client"]
   var siempre: [String] { NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty ? [] : conOBS }
   let niveles = Niveles(); private var colores: [String: Color] = [:]
-  private var canales: [String: Canal] = [:], vistas: [String: Date] = [:], fichas: [String: (String, String, NSImage)] = [:], espera: [String: Int] = [:]
+  private var canales: [String: Canal] = [:], vistas: [String: Date] = [:], fichas: [String: Origen] = [:], quien: [AudioObjectID: (pid_t, String)] = [:], espera: [String: Int] = [:], webs = navegadores()
   private let D = UserDefaults.standard
   private func vol(_ b: String) -> Double { D.object(forKey: "vol." + b) as? Double ?? 1 }
   private func mudo(_ b: String) -> Bool { D.bool(forKey: "mudo." + b) }
@@ -99,6 +124,8 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
     for s in [kAudioHardwarePropertyProcessObjectList, kAudioHardwarePropertyDefaultOutputDevice] { var a = dir(s); AudioObjectAddPropertyListenerBlock(sistema, &a, .main) { _, _ in Task { @MainActor in self.revisa() } } }
     // al despertar la Mac los canales pueden quedar mudos: se rehacen
     NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in Task { @MainActor in self.canales = [:]; self.revisa() } }
+    // un navegador recién instalado también cuenta
+    NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { _ in Task { @MainActor in self.webs = navegadores(); self.revisa() } }
     Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in Task { @MainActor in self.revisa() } }
   }
   func pon(_ id: String, vol x: Double) {
@@ -113,19 +140,30 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
 
   func revisa() {
     var G: [String: (ids: [AudioObjectID], suena: Bool)] = [:]
-    for o in procesos() {
-      guard let ruta = appDe(pid_t(bitPattern: numero(o, kAudioProcessPropertyPID))) else { continue }
-      if fichas[ruta] == nil {
-        guard let b = Bundle(path: ruta), let id = b.bundleIdentifier else { continue }
-        let n = FileManager.default.displayName(atPath: ruta).replacingOccurrences(of: ".app", with: ""); fichas[ruta] = (id, n, NSWorkspace.shared.icon(forFile: ruta))
+    let P = procesos(); quien = quien.filter { P.contains($0.key) }
+    for o in P {
+      let pid = pid_t(bitPattern: numero(o, kAudioProcessPropertyPID)); if pid <= 0 { continue }
+      let id: String
+      if let q = quien[o], q.0 == pid { id = q.1 } else {
+        let f = origen(pid, o); id = f.id; if fichas[id] == nil { fichas[id] = f }
+        if id != delSistema && !id.hasPrefix("/") { quien[o] = (pid, id) }   // sin app todavía: se vuelve a mirar, puede estar arrancando
       }
-      let id = fichas[ruta]!.0; if intocables.contains(id) { continue }
+      if intocables.contains(id) { continue }
       let s = numero(o, kAudioProcessPropertyIsRunningOutput) != 0; var g = G[id] ?? ([], false); g.ids.append(o); g.suena = g.suena || s; G[id] = g; if s { vistas[id] = Date() }
     }
+    // toda app abierta que pueda sonar sale en la lista, aunque ahora esté callada: las que ya prepararon el audio, los navegadores y las que sonaron antes
+    var abiertas = Set<String>()
+    for a in NSWorkspace.shared.runningApplications where a.activationPolicy == .regular {
+      guard let id = a.bundleIdentifier ?? a.bundleURL?.path, !intocables.contains(id), G[id] != nil || webs.contains(id) || vistas[id] != nil else { continue }
+      if fichas[id] == nil { guard let f = a.bundleURL.flatMap(deApp) else { continue }; fichas[id] = f }
+      abiertas.insert(id); if G[id] == nil { G[id] = ([], false) }
+    }
+    for id in vistas.keys where G[id] == nil { vistas[id] = nil }
     let fijas = siempre, sal = texto(AudioObjectID(numero(sistema, kAudioHardwarePropertyDefaultOutputDevice)), kAudioDevicePropertyDeviceUID) ?? ""
     var fallo = "", permiso = false
     for (id, g) in G {
       let v = vol(id), m = mudo(id) || v == 0
+      if g.ids.isEmpty { canales[id] = nil; espera[id] = nil; continue }              // abierta, pero todavía sin audio
       if !m && v >= 0.995 && !fijas.contains(id) { canales[id] = nil; espera[id] = nil; continue }              // al 100 % no se interviene
       let clave = "\(g.ids.sorted())|\(sal)"
       if canales[id]?.clave != clave { canales[id] = nil; canales[id] = Canal(clave: clave, ids: g.ids.sorted(), vol: Float(m ? 0 : v), salida: sal) }
@@ -136,9 +174,10 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
     for id in canales.keys where G[id] == nil { canales[id] = nil; espera[id] = nil }
     if fallo.isEmpty, espera.values.contains(where: { $0 >= 5 }) { fallo = T("Si una app no se oye, falta el permiso de audio.", "If an app has gone silent, audio permission is missing."); permiso = true }
     aviso = fallo; faltaPermiso = permiso
-    let info = Dictionary(fichas.values.map { ($0.0, $0) }, uniquingKeysWith: { a, _ in a })
-    apps = G.filter { vistas[$0.key].map { Date().timeIntervalSince($0) < 60 } ?? false }   // solo lo que suena, y un minuto más
-      .compactMap { id, g in info[id].map { Ficha(id: id, nombre: $0.1, icono: $0.2, vol: vol(id), mudo: mudo(id), suena: g.suena, color: color(id, $0.2)) } }.sorted { $0.nombre.localizedStandardCompare($1.nombre) == .orderedAscending }
+    // primero lo que ha sonado y después lo que está listo para sonar. Lo que no tiene ventana se va al minuto de callarse
+    apps = G.filter { g in abiertas.contains(g.key) || vistas[g.key].map { Date().timeIntervalSince($0) < 60 } ?? false }
+      .compactMap { id, g in fichas[id].map { Ficha(id: id, nombre: $0.nombre, icono: $0.icono, vol: vol(id), mudo: mudo(id), suena: g.suena, color: color(id, $0.icono)) } }
+      .sorted { a, b in let x = vistas[a.id] != nil, y = vistas[b.id] != nil; return x != y ? x : a.nombre.localizedStandardCompare(b.nombre) == .orderedAscending }
     if ent["REGISTRO"] != nil { print(apps.map { "\($0.id) vol=\($0.vol) mudo=\($0.mudo) suena=\($0.suena) canal=\(canales[$0.id] != nil) recibe=\(canales[$0.id]?.gan[2] ?? -1)" }.joined(separator: " ; "), aviso); for c in canales.values { c.gan[2] = 0 } }
   }
 }
@@ -199,6 +238,7 @@ struct Fila: View {
 }
 struct Panel: View {
   @ObservedObject var m: Mezcla
+  var lista: some View { VStack(alignment: .leading, spacing: 18) { ForEach(m.apps) { Fila(f: $0, m: m) } } }
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
       HStack {
@@ -207,8 +247,9 @@ struct Panel: View {
           Image(systemName: "power").font(.system(size: 12, weight: .heavy)).foregroundStyle(m.inicio ? Color(red: 0.05, green: 0.07, blue: 0.16) : .white.opacity(0.65)).frame(width: 26, height: 26).background(Circle().fill(m.inicio ? Color(red: 0.36, green: 0.92, blue: 0.75) : .white.opacity(0.12)))
         }.buttonStyle(.plain).help(m.inicio ? T("Se abre al encender la Mac. Clic para quitarlo", "Opens at login. Click to turn off") : T("No se abre al encender la Mac. Clic para activarlo", "Doesn’t open at login. Click to turn on")).accessibilityLabel(T("Abrir al encender la Mac", "Open at login")).accessibilityValue(m.inicio ? T("Activado", "On") : T("Desactivado", "Off"))
       }
-      if m.apps.isEmpty { Text(T("Ahora no hay nada sonando.", "Nothing is playing right now.")).foregroundStyle(.white.opacity(0.65)).font(.system(size: 13, design: .rounded)) }
-      ForEach(m.apps) { Fila(f: $0, m: m) }
+      if m.apps.isEmpty { Text(T("No hay ninguna app con sonido abierta.", "No apps with sound are open.")).foregroundStyle(.white.opacity(0.65)).font(.system(size: 13, design: .rounded)) }
+      // con muchas apps la lista se desplaza en vez de salirse de la pantalla
+      if m.apps.count > 8 { ScrollView { lista }.frame(height: 560) } else { lista }
       if !m.aviso.isEmpty { VStack(alignment: .leading, spacing: 8) {
         Text(m.aviso).font(.system(size: 12, design: .rounded)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
         if m.faltaPermiso { Button(T("Abrir Ajustes", "Open Settings")) { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!) }.controlSize(.small) }

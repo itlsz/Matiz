@@ -21,7 +21,7 @@ La idea es que sea sencilla: abrir, arrastrar y listo. Antes de agregar un ajust
 
 Dentro de `main.swift`, en orden:
 
-1. **Lecturas de Core Audio.** `procesos()` lista los procesos con audio y `appDe()` averigua a qué app pertenece cada uno.
+1. **Lecturas de Core Audio.** `procesos()` lista los procesos con audio y `origen()` averigua a qué app pertenece cada uno.
 2. **`Canal`.** Captura una app con un *process tap*, silencia su salida original y la reproduce con otra ganancia.
 3. **`Mezcla`.** Guarda el estado, decide qué apps necesitan canal y recuerda sus volúmenes en `UserDefaults`.
 4. **Ventanita.** Las vistas de SwiftUI: `Rampa`, `Fila` y `Panel`.
@@ -30,6 +30,7 @@ Dentro de `main.swift`, en orden:
 ## Cómo funciona
 
 - `revisa()` se ejecuta cada 2 segundos y cuando cambian los procesos con audio o la salida predeterminada.
+- La lista muestra toda app abierta con ventana que pueda sonar: la que ya preparó el audio, los navegadores y la que sonó antes. Lo que no tiene ventana aparece solo mientras suena y un minuto más.
 - Una app al 100 % no se interviene: no tiene canal y suena como siempre.
 - Con menos volumen o en silencio se crea un `Canal`. El silencio es ganancia 0 por la misma vía.
 - La ganancia es el cuadrado de la posición de la barra, para que el cambio se perciba parejo.
@@ -38,15 +39,16 @@ Dentro de `main.swift`, en orden:
 
 ### De qué app es cada proceso
 
-Muchas apps no suenan desde su propio proceso. `appDe()` lo resuelve en este orden:
+Muchas apps no suenan desde su propio proceso. `origen()` lo resuelve en este orden y siempre devuelve algo:
 
-1. La ruta contiene `.app/`: es esa app. Cubre los ayudantes internos de los navegadores.
-2. La ruta está en `servicios`: servicios del sistema que no dicen para quién suenan. `avconferenced` lleva el audio de FaceTime.
-3. La app responsable según macOS, con `responsibility_get_pid_responsible_for_pid`. Cubre las que usan WebKit, como Safari.
+1. Es una pieza interna de macOS, como el Centro de control: va a «Sonidos de macOS».
+2. La ruta contiene `.app/`: es esa app, la más externa. Cubre los ayudantes de los navegadores.
+3. La ruta está en `servicios`: servicios que no dicen para quién suenan. `avconferenced` lleva el audio de FaceTime.
+4. La app que macOS asocia al proceso. Cubre las que corren desde una copia temporal, como OBS y Chrome.
+5. La app responsable, con `responsibility_get_pid_responsible_for_pid`. Cubre las que usan WebKit, como Safari.
+6. Un servicio de macOS sin app conocida va a «Sonidos de macOS». Un programa suelto, como un juego en Java, sale con su propio nombre.
 
-La función del punto 3 no está documentada por Apple. Por eso se busca con `dlsym`: si falta en alguna versión de macOS, Matiz sigue funcionando sin ella.
-
-Si una app suena y no aparece en la lista, empieza por aquí: mira qué proceso emite el sonido y cuál es su ruta.
+La función del punto 5 no está documentada por Apple. Por eso se busca con `dlsym`: si falta en alguna versión de macOS, Matiz sigue funcionando sin ella.
 
 ## Reglas que no se deben romper
 

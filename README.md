@@ -18,7 +18,7 @@ Tu Mac tiene un solo volumen para todo. **Matiz le da uno a cada aplicación**, 
 
 <img src="docs/ventana.svg" width="100%" alt="La ventana de Matiz. El botón de encendido hace que se abra al encender la Mac. Arrastra sobre las barras para cambiar el volumen. Haz clic en el icono de una app para silenciarla o volver a oírla.">
 
-Haz clic en la **M** de la barra de menú para abrir o cerrar la ventana. Verás solo las aplicaciones que están sonando, y Matiz recordará el volumen de cada una.
+Haz clic en la **M** de la barra de menú para abrir o cerrar la ventana. Verás las aplicaciones abiertas que pueden sonar, y Matiz recordará el volumen de cada una.
 
 ## Tú en silencio, tu público con música
 
@@ -60,7 +60,14 @@ Necesitas macOS 14.4 o posterior, en Apple Silicon o Intel. Matiz está en espa�
 <summary><strong>No veo una aplicación en la lista</strong></summary>
 <br>
 
-Reproduce algo en ella. Aparece al usar el audio y sigue ahí hasta un minuto después de dejar de sonar.
+Reproduce algo en ella. Aparece en cuanto usa el audio y sigue ahí hasta que la cierres. Los navegadores aparecen con solo abrirlos.
+</details>
+
+<details>
+<summary><strong>¿Qué es «Sonidos de macOS»?</strong></summary>
+<br>
+
+Los sonidos del propio sistema, como los avisos o el Centro de control. Solo aparece mientras suenan.
 </details>
 
 <details>
