@@ -18,7 +18,7 @@ Your Mac has one volume for everything. **Matiz gives each app its own**, right 
 
 <img src="docs/window.svg" width="100%" alt="The Matiz window. The power button makes it open with your Mac. Drag across the bars to change the volume. Click an app's icon to mute or unmute it.">
 
-Click the **M** in the menu bar to open or close the window. You only see the apps that are playing, and Matiz remembers the volume of each one.
+Click the **M** in the menu bar to open or close the window. You see the open apps that can play sound, and Matiz remembers the volume of each one.
 
 ## Silence for you, music for your audience
 
@@ -60,7 +60,14 @@ You need macOS 14.4 or later, on Apple Silicon or Intel. Matiz is in English and
 <summary><strong>I can't see an app in the list</strong></summary>
 <br>
 
-Play something in it. Apps appear when they use audio and stay for up to a minute after they stop.
+Play something in it. Apps appear as soon as they use audio and stay until you quit them. Browsers appear as soon as they are open.
+</details>
+
+<details>
+<summary><strong>What is “macOS sounds”?</strong></summary>
+<br>
+
+Sounds from the system itself, such as alerts or Control Center. It only appears while they play.
 </details>
 
 <details>
