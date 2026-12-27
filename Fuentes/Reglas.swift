@@ -30,6 +30,8 @@ enum Reglas {
   }
   /// Segundos hasta volver a intentar un canal que falló: 2, 4, 8… y como mucho 60.
   static func reintento(fallos: Int) -> TimeInterval { min(60, pow(2, Double(max(1, min(fallos, 6))))) }
+  /// Un canal descansa cuando su app lleva un minuto callada y nadie usa la Mac: así puede dormirse sola.
+  static func descansa(callada: TimeInterval, sinTocar: TimeInterval) -> Bool { callada >= 60 && sinTocar >= 60 }
   /// Sin permiso macOS entrega silencio, pero una app en pausa también. Solo se avisa cuando no hay otra explicación.
   static func faltaPermiso(_ e: EstadoPermiso, recibio: Bool, revisionesEnSilencio: Int) -> Bool {
     if recibio || e == .concedido { return false }

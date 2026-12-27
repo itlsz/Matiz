@@ -50,7 +50,7 @@ final class Puente {
 final class CanalCaptura: Canal {
   private var ent = AudioObjectID(0), sal = AudioObjectID(0), ioE: AudioDeviceIOProcID?, ioS: AudioDeviceIOProcID?; private(set) var puente: Puente?
   init(clave: String, captura: AudioObjectID, ganancia: Float, salida: AudioObjectID) {
-    super.init(clave: clave, ganancia: ganancia, desde: ganancia); ent = captura; sal = salida
+    super.init(clave: clave, ganancia: ganancia); ent = captura; sal = salida
     let hzE = frecuencia(captura), hzS = frecuencia(salida)
     for o in [ent, sal] { var a = dir(kAudioDevicePropertyBufferFrameSize), v: UInt32 = 256; AudioObjectSetPropertyData(o, &a, 0, nil, 4, &v) }   // bloques cortos, menos retraso; solo cuenta para Matiz
     guard hzE > 0, hzS > 0 else { error = "hz"; return }

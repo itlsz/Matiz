@@ -56,7 +56,7 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   }
   func pon(_ id: String, vol x: Double) {
     let v = x > 0.985 ? 1 : max(0, x); guarda("vol", id, v); if v > 0 { guarda("mudo", id, false) }
-    if let c = canales[id], c.error == nil, necesita(id, siempre) { c.gan[0] = ganancia(id); if let i = apps.firstIndex(where: { $0.id == id }) { apps[i].vol = v; apps[i].mudo = mudo(id) } } else { revisa() }
+    if let c = canales[id], c.error == nil, necesita(id, siempre) { c.pide(ganancia(id)); if let i = apps.firstIndex(where: { $0.id == id }) { apps[i].vol = v; apps[i].mudo = mudo(id) } } else { revisa() }
   }
   func mide() {   // solo mientras la ventana está abierta
     var n: [String: Double] = [:]; for (id, c) in canales { let p = Double(c.gan[3]).squareRoot(); c.gan[3] = 0; n[id] = max(p, (niveles.v[id] ?? 0) * 0.86) }; if n != niveles.v { niveles.v = n }
@@ -70,13 +70,15 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
     revisa()
   }
 
-  /// Cambia un canal por otro sin que la app se escape a todo volumen: el viejo sigue hasta que el nuevo funciona.
+  /// Cambia un canal por otro sin que la app se escape a todo volumen: el viejo sigue hasta que el nuevo funciona, y entonces uno baja y el otro sube.
   private func releva(_ viejo: Canal, por nuevo: Canal) {
     Task { @MainActor in
       var vueltas = 0
       while nuevo.gan[4] == 0, nuevo.error == nil, vueltas < 40 { try? await Task.sleep(nanoseconds: 25_000_000); vueltas += 1 }
       viejo.gan[0] = 0
-      try? await Task.sleep(nanoseconds: 100_000_000)
+      try? await Task.sleep(nanoseconds: 20_000_000)
+      nuevo.aguarda = false
+      try? await Task.sleep(nanoseconds: 80_000_000)
       viejo.cierra()
     }
   }
@@ -124,18 +126,21 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
       else if q > 0, p != .authorized { fallo = T("Para oír la consola, permite el micrófono a Matiz.", "To hear the console, allow Matiz to use the microphone."); ajustes = "Privacy_Microphone" }
       if q > 0, p == .authorized, dispositivo != 0 {
         let clave = "\(k.objeto)|\(sal)|\(hz)"; if canales[id]?.clave != clave { canales[id] = nil; canales[id] = CanalCaptura(clave: clave, captura: k.objeto, ganancia: q, salida: dispositivo) }
-        if let c = canales[id] { c.gan[0] = q; if let e = c.error { fallo = T("No pude reproducir la consola (\(e)).", "Couldn’t play the console (\(e)).") } }
+        if let c = canales[id] { c.pide(q); if let e = c.error { fallo = T("No pude reproducir la consola (\(e)).", "Couldn’t play the console (\(e)).") } }
       } else { canales[id] = nil }   // callada no se abre: así macOS no muestra el aviso de micrófono en uso
     }
     // el sonido recibido se mira cada 2 segundos, aunque se revise más a menudo
     let cuenta = Date().timeIntervalSince(ultimaCuenta) > 1.5; if cuenta { ultimaCuenta = Date() }
+    let clave = "\(sal)|\(hz)", sinTocar = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
     for (id, g) in G {
       // abierta pero sin audio, al 100 %, o sin permiso: suena como siempre. Sin permiso, un canal la dejaría muda
+      if g.ids.isEmpty, CanalApp.vuelveSola, necesita(id, fijas), estado != .negado, let c = canales[id], c.error == nil, c.clave == clave { continue }   // reinicia su audio: el canal la espera
       if g.ids.isEmpty || !necesita(id, fijas) || estado == .negado { canales[id] = nil; espera[id] = nil; fallos[id] = nil; continue }
-      let ids = g.ids.sorted(), clave = "\(ids)|\(sal)|\(hz)", viejo = canales[id]
+      let ids = g.ids.sorted(); var viejo = canales[id]
+      if let c = viejo as? CanalApp, c.error == nil, c.clave == clave, c.ids != ids, !c.cambia(ids: ids) { c.error = "procesos"; viejo = c }
       // un canal que falló se reintenta cada vez más tarde; si algo cambió, enseguida
       if viejo == nil || viejo?.error != nil || viejo?.clave != clave, fallos[id]?.clave != clave || Date() >= (fallos[id]?.hasta ?? .distantPast) {
-        let q = ganancia(id), sigue = viejo.flatMap { $0.error == nil ? $0 : nil }, nuevo = CanalApp(clave: clave, ids: ids, ganancia: q, desde: sigue == nil ? q : 0, salida: sal)
+        let sigue = viejo.flatMap { $0.error == nil ? $0 : nil }, nuevo = CanalApp(clave: clave, ids: ids, ganancia: ganancia(id), releva: sigue != nil, salida: sal)
         if let e = nuevo.error {   // si el anterior todavía funciona se queda: así una app en silencio no se escapa
           let n = fallos[id]?.clave == clave ? fallos[id]!.veces + 1 : 1; fallos[id] = (clave, e, n, Date().addingTimeInterval(Reglas.reintento(fallos: n)))
           if sigue == nil { canales[id] = nuevo }
@@ -143,7 +148,7 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
       }
       if let e = fallos[id]?.error { fallo = T("No pude controlar una app (\(e)). Lo intentaré de nuevo.", "Couldn’t control an app (\(e)). I’ll try again.") }
       guard let c = canales[id] else { continue }
-      c.gan[0] = ganancia(id)
+      c.pide(ganancia(id)); (c as? CanalApp)?.descansa(!g.suena && Reglas.descansa(callada: vistas[id].map { Date().timeIntervalSince($0) } ?? .infinity, sinTocar: sinTocar))
       if cuenta { recibe[id] = c.gan[2]; c.gan[2] = 0; if g.suena { espera[id] = recibe[id] == 0 ? (espera[id] ?? 0) + 1 : 0 } }
     }
     let conectadas = Set(consolas.map(\.id)); for id in canales.keys where G[id] == nil && !conectadas.contains(id) { canales[id] = nil; espera[id] = nil; fallos[id] = nil }

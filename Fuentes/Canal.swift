@@ -5,18 +5,28 @@ import Foundation
 class Canal {
   let clave: String; let gan = UnsafeMutablePointer<Float>.allocate(capacity: 5)   // 0 deseada, 1 actual, 2 pico recibido, 3 nivel para dibujar, 4 ya funciona
   var error: String?
-  /// `desde` es la ganancia inicial: 0 cuando releva a otro canal, para que entre sin golpe.
-  init(clave: String, ganancia: Float, desde: Float) { self.clave = clave; gan[0] = ganancia; gan[1] = desde; gan[2] = 0; gan[3] = 0; gan[4] = 0 }
+  /// Si `releva` a otro canal, empieza en silencio y espera su turno, para que entre sin golpe.
+  init(clave: String, ganancia: Float, releva: Bool = false) { self.clave = clave; deseada = ganancia; aguarda = releva; gan[0] = releva ? 0 : ganancia; gan[1] = gan[0]; gan[2] = 0; gan[3] = 0; gan[4] = 0 }
+  private var deseada: Float
+  /// Mientras releva a otro canal espera en silencio y recuerda la ganancia que le toca.
+  var aguarda: Bool { didSet { if !aguarda { gan[0] = deseada } } }
+  func pide(_ g: Float) { deseada = g; if !aguarda { gan[0] = g } }
   func cierra() {}
   deinit { gan.deallocate() }
 }
 /// Silencia la salida original de una app y la vuelve a sonar con otra ganancia.
 final class CanalApp: Canal {
   private var tap = AudioObjectID(0), agr = AudioObjectID(0), io: AudioDeviceIOProcID?
-  init(clave: String, ids: [AudioObjectID], ganancia: Float, desde: Float, salida: String) {
-    super.init(clave: clave, ganancia: ganancia, desde: desde)
+  private(set) var ids: [AudioObjectID], descansando = false
+  /// Desde macOS 26, si la app reinicia su audio vuelve sola al canal: en silencio no se oye ni un instante.
+  static let vuelveSola: Bool = { if #available(macOS 26, *) { return true }; return false }()
+  init(clave: String, ids: [AudioObjectID], ganancia: Float, releva: Bool = false, salida: String) {
+    self.ids = ids; super.init(clave: clave, ganancia: ganancia, releva: releva)
     let d = CATapDescription(stereoMixdownOfProcesses: ids); d.uuid = UUID(); d.name = "Matiz"; d.isPrivate = true
     d.muteBehavior = .mutedWhenTapped   // silencio = volumen 0 por la misma vía: así OBS recibe siempre la música igual
+    #if compiler(>=6.2)
+    if #available(macOS 26, *) { d.isProcessRestoreEnabled = true }
+    #endif
     var e = AudioHardwareCreateProcessTap(d, &tap); if e != noErr { error = "tap \(e)"; return }
     let conf: [String: Any] = [kAudioAggregateDeviceNameKey: "Matiz", kAudioAggregateDeviceUIDKey: prefijoCanal + UUID().uuidString,
       kAudioAggregateDeviceMainSubDeviceKey: salida, kAudioAggregateDeviceIsPrivateKey: true, kAudioAggregateDeviceIsStackedKey: false, kAudioAggregateDeviceTapAutoStartKey: true,
@@ -40,6 +50,21 @@ final class CanalApp: Canal {
     }
     if e != noErr { error = "mezcla \(e)"; cierra(); return }
     e = AudioDeviceStart(agr, io); if e != noErr { error = "inicio \(e)"; cierra() }
+  }
+  /// Cambia algo del canal sin rehacerlo, para que el sonido no se corte.
+  private func ajusta(_ f: (CATapDescription) -> Void) -> Bool {
+    var a = dir(kAudioTapPropertyDescription), v: Unmanaged<CATapDescription>?, n = UInt32(MemoryLayout<CATapDescription?>.size)
+    guard tap != 0, AudioObjectGetPropertyData(tap, &a, 0, nil, &n, &v) == noErr, let d = v?.takeRetainedValue() else { return false }
+    f(d); var nueva = Unmanaged.passUnretained(d); return withExtendedLifetime(d) { AudioObjectSetPropertyData(tap, &a, 0, nil, n, &nueva) == noErr }
+  }
+  func cambia(ids n: [AudioObjectID]) -> Bool { guard ajusta({ $0.__processes = n.map { NSNumber(value: $0) } }) else { return false }; ids = n; return true }
+  /// Un canal en marcha no deja que la Mac se duerma sola. Al descansar queda armado: macOS lo pone en marcha cuando la app vuelve a sonar.
+  func descansa(_ si: Bool) {
+    guard si != descansando, agr != 0, let io else { return }
+    descansando = si
+    if !si { _ = ajusta { $0.muteBehavior = .mutedWhenTapped }; return }
+    if gan[0] == 0 { _ = ajusta { $0.muteBehavior = .muted } }   // en silencio, ni el primer instante se escapa
+    AudioDeviceStop(agr, io); let e = AudioDeviceStart(agr, io); if e != noErr { error = "inicio \(e)" }
   }
   override func cierra() {
     if agr != 0 { if let io { AudioDeviceStop(agr, io); AudioDeviceDestroyIOProcID(agr, io) }; AudioHardwareDestroyAggregateDevice(agr); agr = 0; io = nil }

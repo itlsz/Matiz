@@ -38,5 +38,6 @@ espera(Reglas.clave("vol", "com.spotify.client", .normal) == "vol.com.spotify.cl
 espera(Reglas.clave("vol", "a", .llamada) != Reglas.clave("vol", "a", .directo), "cada momento guarda lo suyo")
 espera(Reglas.esAjuste("vol@llamada.a") && Reglas.esAjuste("mudo.a") && !Reglas.esAjuste("volumenDeOtro") && !Reglas.esAjuste("momentos"), "devolver todo al 100 % solo borra ajustes de volumen")
 espera(!Reglas.seBorra("mudo.captura:Elgato") && !Reglas.seBorra("mudo@directo.captura:Elgato") && Reglas.seBorra("vol.captura:Elgato") && Reglas.seBorra("mudo.com.spotify.client"), "devolver todo al 100 % no apaga la consola")
+espera(Reglas.descansa(callada: 90, sinTocar: 90) && !Reglas.descansa(callada: 5, sinTocar: 900) && !Reglas.descansa(callada: 900, sinTocar: 5), "un canal solo descansa si la app calla y nadie usa la Mac")
 
 print(fallas == 0 ? "Todo bien." : "\(fallas) comprobaciones fallaron."); exit(fallas == 0 ? 0 : 1)
