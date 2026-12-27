@@ -20,6 +20,18 @@ Your Mac has one volume for everything. **Matiz gives each app its own**, right 
 
 Click the **M** in the menu bar to open or close the window. You see the open apps that can play sound, and Matiz remembers the volume of each one.
 
+**Right-click an app** to boost it up to ×2 or reset it to 100%. **Right-click the M** to change the audio output and see the other options.
+
+## Moments
+
+Matiz notices when you are on a call or live and offers to **remember those volumes separately**.
+
+- **On a call**, everything else drops to half and the voices don't. Move a bar and Matiz remembers it for next time.
+- **Live**, with OBS or TikTok LIVE Studio open, the volumes you stream with come back.
+- **When you finish**, everything returns to how you had it.
+
+Turn them on from the notice in the window or by right-clicking the **M**. To know, Matiz only checks which app is using the microphone: it never listens to it.
+
 ## Silence for you, music for your audience
 
 <img src="docs/live.svg" width="100%" alt="You: Spotify muted on your Mac. Your audience: the music stays in the stream.">
@@ -97,7 +109,6 @@ Notarizing it requires a paid Apple developer account. If you prefer, review the
 <summary><strong>What can't it do?</strong></summary>
 <br>
 
-- Raise an app above its original volume.
 - Adjust each browser tab separately.
 - Choose a different audio output for each app.
 
@@ -128,7 +139,7 @@ cd Matiz
 ./construir.sh
 ```
 
-The app is created at `construido/Matiz.app`. Run `./construir.sh dmg` to create the installer too. The whole app is in [`Fuentes/main.swift`](Fuentes/main.swift).
+The app is created at `construido/Matiz.app`. Run `./construir.sh dmg` to create the installer too. The app is in [`Fuentes`](Fuentes), and `./probar.sh` checks its rules.
 
 ## Help improve it
 

@@ -20,6 +20,18 @@ Tu Mac tiene un solo volumen para todo. **Matiz le da uno a cada aplicación**, 
 
 Haz clic en la **M** de la barra de menú para abrir o cerrar la ventana. Verás las aplicaciones abiertas que pueden sonar, y Matiz recordará el volumen de cada una.
 
+**Clic derecho en una app** para reforzarla hasta ×2 o devolverla al 100 %. **Clic derecho en la M** para cambiar la salida de audio y ver las demás opciones.
+
+## Momentos
+
+Matiz nota cuándo estás en una llamada o en directo y te ofrece **recordar esos volúmenes aparte**.
+
+- **En una llamada**, lo demás baja a la mitad y las voces no. Si mueves una barra, Matiz lo recuerda para la próxima.
+- **En directo**, con OBS o TikTok LIVE Studio abiertos, vuelven los volúmenes que usas para transmitir.
+- **Al terminar**, todo regresa a como lo tenías.
+
+Se activan desde el aviso de la ventana o con clic derecho en la **M**. Para saberlo, Matiz solo mira qué app usa el micrófono: nunca lo escucha.
+
 ## Tú en silencio, tu público con música
 
 <img src="docs/directo.svg" width="100%" alt="Tú: Spotify en silencio en tu Mac. Tu público: la música sigue en el directo.">
@@ -97,7 +109,6 @@ Porque notarizarla requiere una cuenta de desarrollador de Apple, que es de pago
 <summary><strong>¿Qué no puede hacer?</strong></summary>
 <br>
 
-- Subir una aplicación por encima de su volumen original.
 - Ajustar cada pestaña del navegador por separado.
 - Elegir una salida de audio distinta para cada aplicación.
 
@@ -136,7 +147,8 @@ La app queda en `construido/Matiz.app`. Con `./construir.sh dmg` creas también 
 
 Matiz usa los *process taps* de Core Audio. Al ajustar una aplicación, macOS le entrega su sonido a Matiz, que lo devuelve a la salida con el volumen elegido. Las que están al 100 no se intervienen, salvo Spotify cuando OBS está abierto.
 
-- [`Fuentes/main.swift`](Fuentes/main.swift): toda la aplicación.
+- [`Fuentes`](Fuentes): la aplicación. [`Canal.swift`](Fuentes/Canal.swift) mueve el sonido y [`Mezcla.swift`](Fuentes/Mezcla.swift) decide qué hacer con cada app.
+- [`Pruebas`](Pruebas): comprueban las reglas con `./probar.sh`.
 - [`Recursos`](Recursos): el icono y los textos del permiso.
 - [`herramientas`](herramientas): dibujan el icono y las imágenes de esta página.
 
@@ -147,7 +159,7 @@ Para proteger otra aplicación o mantenerla siempre dentro de Matiz mientras usa
 
 **No necesitas saber programar.** Si algo falla o tienes una idea, [escríbela aquí](https://github.com/itlsz/Matiz/issues). Si es un error, cuenta qué Mac tienes, tu versión de macOS y cómo repetirlo.
 
-**Si programas**, haz un *fork*, prueba tu cambio y envía un *pull request*. Lo reviso antes de incorporarlo.
+**Si programas**, lee [cómo contribuir](CONTRIBUTING.md), haz un *fork*, prueba tu cambio y envía un *pull request*. Lo reviso antes de incorporarlo.
 
 ¿Te sirvió? **Deja una estrella** para que más personas lo encuentren.
 

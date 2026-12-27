@@ -1,0 +1,45 @@
+// Lecturas y cambios sencillos de Core Audio.
+import CoreAudio
+import Foundation
+
+func dir(_ s: AudioObjectPropertySelector) -> AudioObjectPropertyAddress { AudioObjectPropertyAddress(mSelector: s, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain) }
+let sistema = AudioObjectID(kAudioObjectSystemObject)
+func numero(_ o: AudioObjectID, _ s: AudioObjectPropertySelector) -> UInt32 { var a = dir(s), v: UInt32 = 0, n = UInt32(4); return AudioObjectGetPropertyData(o, &a, 0, nil, &n, &v) == noErr ? v : 0 }
+func texto(_ o: AudioObjectID, _ s: AudioObjectPropertySelector) -> String? {
+  var a = dir(s), v: Unmanaged<CFString>?, n = UInt32(MemoryLayout<CFString?>.size)
+  return AudioObjectGetPropertyData(o, &a, 0, nil, &n, &v) == noErr ? v?.takeRetainedValue() as String? : nil
+}
+func procesos() -> [AudioObjectID] {
+  var a = dir(kAudioHardwarePropertyProcessObjectList), n: UInt32 = 0
+  guard AudioObjectGetPropertyDataSize(sistema, &a, 0, nil, &n) == noErr, n > 0 else { return [] }
+  var L = [AudioObjectID](repeating: 0, count: Int(n) / 4)
+  return AudioObjectGetPropertyData(sistema, &a, 0, nil, &n, &L) == noErr ? Array(L.prefix(Int(n) / 4)) : []
+}
+/// Frecuencia de un dispositivo. Unos AirPods la cambian al empezar una llamada.
+func frecuencia(_ o: AudioObjectID) -> Double {
+  var a = dir(kAudioDevicePropertyNominalSampleRate), v: Float64 = 0, n = UInt32(MemoryLayout<Float64>.size)
+  return AudioObjectGetPropertyData(o, &a, 0, nil, &n, &v) == noErr ? v : 0
+}
+
+// MARK: - Salidas de audio
+/// Nombre interno de los dispositivos que crea Matiz: no son salidas que alguien pueda elegir.
+let prefijoCanal = "io.github.itlsz.matiz."
+struct Salida { let id: AudioObjectID, nombre: String }
+func salidaActual() -> AudioObjectID { AudioObjectID(numero(sistema, kAudioHardwarePropertyDefaultOutputDevice)) }
+func salidas() -> [Salida] {
+  var a = dir(kAudioHardwarePropertyDevices), n: UInt32 = 0
+  guard AudioObjectGetPropertyDataSize(sistema, &a, 0, nil, &n) == noErr, n > 0 else { return [] }
+  var L = [AudioObjectID](repeating: 0, count: Int(n) / 4)
+  guard AudioObjectGetPropertyData(sistema, &a, 0, nil, &n, &L) == noErr else { return [] }
+  return L.prefix(Int(n) / 4).compactMap { (o: AudioObjectID) -> Salida? in
+    var p = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceCanBeDefaultDevice, mScope: kAudioObjectPropertyScopeOutput, mElement: kAudioObjectPropertyElementMain)
+    var puede: UInt32 = 0, t = UInt32(4)
+    guard AudioObjectGetPropertyData(o, &p, 0, nil, &t, &puede) == noErr, puede != 0 else { return nil }
+    guard let uid = texto(o, kAudioDevicePropertyDeviceUID), !uid.hasPrefix(prefijoCanal), let nombre = texto(o, kAudioObjectPropertyName) else { return nil }
+    return Salida(id: o, nombre: nombre)
+  }
+}
+@discardableResult func elige(salida: AudioObjectID) -> Bool {
+  var a = dir(kAudioHardwarePropertyDefaultOutputDevice), v = salida
+  return AudioObjectSetPropertyData(sistema, &a, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &v) == noErr
+}

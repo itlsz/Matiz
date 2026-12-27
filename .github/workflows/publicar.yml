@@ -1,0 +1,22 @@
+# Al subir una etiqueta vX.Y prepara la versión como borrador. Se publica a mano, después de probarla.
+name: Publicar
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  borrador:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: La etiqueta coincide con la versión
+        run: test "v$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Recursos/Info.plist)" = "$GITHUB_REF_NAME"
+      - run: ./probar.sh
+      - run: ./construir.sh dmg
+      - name: Crear el borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd construido && shasum -a 256 Matiz.dmg > Matiz.dmg.sha256
+          gh release create "$GITHUB_REF_NAME" Matiz.dmg Matiz.dmg.sha256 --draft --generate-notes --title "Matiz ${GITHUB_REF_NAME#v}"

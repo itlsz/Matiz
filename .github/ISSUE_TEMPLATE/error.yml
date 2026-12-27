@@ -1,0 +1,25 @@
+name: Algo falla / Something is wrong
+description: Cuéntanos qué pasó. You can write in English too.
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: ¿Qué pasó y cómo se repite? / What happened, and how can we repeat it?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Mac y versión de macOS / Mac and macOS version
+      placeholder: MacBook Air M2, macOS 15.5
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Versión de Matiz / Matiz version
+      description: Clic derecho en la M. Right-click the M.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: App y salida de audio / App and audio output
+      placeholder: Spotify, AirPods

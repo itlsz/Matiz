@@ -1,0 +1,9 @@
+name: Tengo una idea / I have an idea
+description: Cuéntanos qué te gustaría. You can write in English too.
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: ¿Qué quieres poder hacer y cuándo te haría falta? / What would you like to do, and when?
+    validations:
+      required: true

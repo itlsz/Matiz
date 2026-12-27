@@ -1,0 +1,25 @@
+name: Comprobar
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reglas
+        run: ./probar.sh
+      - name: Compilar para Apple Silicon e Intel
+        run: ./construir.sh dmg
+      - name: Revisar la app
+        run: |
+          lipo construido/Matiz.app/Contents/MacOS/matiz -verify_arch arm64 x86_64
+          codesign --verify --strict construido/Matiz.app
+          plutil -lint construido/Matiz.app/Contents/Info.plist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Matiz-de-prueba
+          path: construido/Matiz.dmg
+          retention-days: 14
