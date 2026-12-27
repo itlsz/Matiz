@@ -1,1 +1,2 @@
 NSAudioCaptureUsageDescription = "Permite cambiar el volumen de cada aplicación por separado. No graba ni envía audio.";
+NSMicrophoneUsageDescription = "Permite oír en esta Mac la consola conectada a tu capturadora. Tu micrófono no se usa y no se graba nada.";

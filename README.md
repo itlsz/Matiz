@@ -71,6 +71,15 @@ Los sonidos del propio sistema, como los avisos o el Centro de control. Solo apa
 </details>
 
 <details>
+<summary><strong>¿Puedo oír mi consola en la Mac?</strong></summary>
+<br>
+
+Sí, si la tienes conectada con una capturadora USB. Aparece en la lista como **Consola** y empieza en silencio. Pulsa su icono y permite el micrófono: macOS trata a la capturadora como uno, pero Matiz no usa el tuyo ni graba nada.
+
+Suena por la salida elegida en la Mac. Para jugar, usa audífonos con cable, porque por Bluetooth llega con retraso.
+</details>
+
+<details>
 <summary><strong>Una aplicación dejó de oírse</strong></summary>
 <br>
 

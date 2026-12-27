@@ -5,6 +5,7 @@ import SwiftUI
 import CoreAudio
 import ServiceManagement
 import UniformTypeIdentifiers
+import AVFoundation
 
 let ent = ProcessInfo.processInfo.environment
 setvbuf(stdout, nil, _IOLBF, 0)
@@ -62,13 +63,40 @@ func navegadores() -> Set<String> {
   return ids(NSWorkspace.shared.urlsForApplications(toOpen: URL(string: "https://example.com")!)).intersection(ids(NSWorkspace.shared.urlsForApplications(toOpen: UTType.html)))
 }
 
-// MARK: - Un canal: silencia la app y, si hace falta, la vuelve a sonar con otro volumen
-final class Canal {
-  let clave: String; private var tap = AudioObjectID(0), agr = AudioObjectID(0), io: AudioDeviceIOProcID?
-  let gan = UnsafeMutablePointer<Float>.allocate(capacity: 4)   // 0 deseada, 1 actual, 2 pico recibido, 3 nivel para dibujar
+/// Las capturadoras de video conectadas: traen el sonido de una consola. Se distinguen de un micrófono por su entrada digital.
+struct Captura { let id: String, objeto: AudioObjectID }
+let deCaptura = "captura:"
+func capturas() -> [Captura] {
+  func lista(_ o: AudioObjectID, _ s: AudioObjectPropertySelector, _ e: AudioObjectPropertyScope) -> [AudioObjectID] {
+    var a = dir(s), n: UInt32 = 0; a.mScope = e
+    guard AudioObjectGetPropertyDataSize(o, &a, 0, nil, &n) == noErr, n > 0 else { return [] }
+    var L = [AudioObjectID](repeating: 0, count: Int(n) / 4); return AudioObjectGetPropertyData(o, &a, 0, nil, &n, &L) == noErr ? L : []
+  }
+  return lista(sistema, kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal).compactMap { d in
+    guard numero(d, kAudioDevicePropertyTransportType) == kAudioDeviceTransportTypeUSB, let u = texto(d, kAudioDevicePropertyDeviceUID),
+      lista(d, kAudioDevicePropertyStreams, kAudioObjectPropertyScopeInput).contains(where: { [kAudioStreamTerminalTypeDigitalAudioInterface, kAudioStreamTerminalTypeHDMI].contains(numero($0, kAudioStreamPropertyTerminalType)) }) else { return nil }
+    return Captura(id: deCaptura + u, objeto: d)
+  }
+}
+func iconoConsola() -> NSImage {
+  NSImage(size: NSSize(width: 92, height: 92), flipped: false) { r in
+    NSGradient(starting: NSColor(red: 0.36, green: 0.80, blue: 0.30, alpha: 1), ending: NSColor(red: 0.07, green: 0.47, blue: 0.12, alpha: 1))!.draw(in: NSBezierPath(roundedRect: r.insetBy(dx: 8, dy: 8), xRadius: 17, yRadius: 17), angle: -90)
+    if let s = NSImage(systemSymbolName: "gamecontroller.fill", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 34, weight: .semibold).applying(.init(paletteColors: [.white]))) { s.draw(in: NSRect(x: r.midX - s.size.width / 2, y: r.midY - s.size.height / 2, width: s.size.width, height: s.size.height)) }
+    return true }
+}
+
+// MARK: - Canales: lo que suena a través de Matiz
+class Canal {
+  let clave: String; let gan = UnsafeMutablePointer<Float>.allocate(capacity: 4)   // 0 deseada, 1 actual, 2 pico recibido, 3 nivel para dibujar
   var error: String?
+  init(clave: String, vol: Float) { self.clave = clave; gan[0] = vol * vol; gan[1] = vol * vol; gan[2] = 0; gan[3] = 0 }
+  deinit { gan.deallocate() }
+}
+/// Silencia la app y, si hace falta, la vuelve a sonar con otro volumen.
+final class CanalApp: Canal {
+  private var tap = AudioObjectID(0), agr = AudioObjectID(0), io: AudioDeviceIOProcID?
   init(clave: String, ids: [AudioObjectID], vol: Float, salida: String) {
-    self.clave = clave; gan[0] = vol * vol; gan[1] = vol * vol; gan[2] = 0; gan[3] = 0
+    super.init(clave: clave, vol: vol)
     let d = CATapDescription(stereoMixdownOfProcesses: ids); d.uuid = UUID(); d.name = "Matiz"; d.isPrivate = true
     d.muteBehavior = .mutedWhenTapped   // silencio = volumen 0 por la misma vía: así OBS recibe siempre la música igual
     var e = AudioHardwareCreateProcessTap(d, &tap); if e != noErr { error = "tap \(e)"; return }
@@ -98,7 +126,60 @@ final class Canal {
     if agr != 0 { if let io { AudioDeviceStop(agr, io); AudioDeviceDestroyIOProcID(agr, io) }; AudioHardwareDestroyAggregateDevice(agr); agr = 0; io = nil }
     if tap != 0 { AudioHardwareDestroyProcessTap(tap); tap = 0 }
   }
-  deinit { cierra(); gan.deallocate() }
+  deinit { cierra() }
+}
+/// Pasa sonido entre dos aparatos con relojes distintos: guarda lo justo y ajusta la velocidad sin que se note.
+/// Escribe un hilo de audio y lee otro. La lectura va siempre un bloque por detrás, así que no hacen falta bloqueos.
+final class Puente {
+  private let N = 16384, d: UnsafeMutablePointer<Float>, w: UnsafeMutablePointer<Int>; private var r = 0.0, media = 0.0, lista = false, desde = 0, margen = 64.0
+  private(set) var saltos = 0; let razon: Double, bloque: Int
+  init(entra: Double, sale: Double, bloque: Int) { razon = entra / sale; self.bloque = bloque; d = .allocate(capacity: N * 2); d.initialize(repeating: 0, count: N * 2); w = .allocate(capacity: 1); w.pointee = 0 }
+  deinit { d.deallocate(); w.deallocate() }
+  func mete(_ n: Int, _ f: (Int) -> (Float, Float)) { let k = w.pointee; for i in 0..<n { let j = ((k + i) & (N - 1)) * 2, x = f(i); d[j] = x.0; d[j + 1] = x.1 }; w.pointee = k + n }
+  func saca(_ n: Int, _ f: (Int, Float, Float) -> Void) {
+    let k = w.pointee, meta = Double(n) * razon + Double(bloque) + margen; var hay = Double(k) - r
+    if lista, hay < Double(n) * razon * 1.004 + 4 || hay > meta * 3 { lista = false; desde = k; saltos += 1; margen = min(1024, margen + 96) }   // un bloque llegó tarde o un aparato se detuvo: más margen
+    if !lista { guard Double(k - desde) > meta + 4 else { return }; r = Double(k) - meta; hay = meta; media = meta; lista = true }   // silencio hasta tener sonido nuevo
+    media += (hay - media) * 0.01; let paso = razon * (1 + min(0.003, max(-0.003, (media - meta) / 240_000)))
+    for i in 0..<n {
+      let e = Int(r), x = Float(r - Double(e)); var s: (Float, Float) = (0, 0)
+      for c in 0..<2 {   // curva entre cuatro muestras: conserva los agudos mejor que una recta
+        let a = d[((e - 1) & (N - 1)) * 2 + c], b = d[(e & (N - 1)) * 2 + c], g = d[((e + 1) & (N - 1)) * 2 + c], h = d[((e + 2) & (N - 1)) * 2 + c]
+        let v = b + 0.5 * x * (g - a + x * (2 * a - 5 * b + 4 * g - h + x * (3 * (b - g) + h - a))); if c == 0 { s.0 = v } else { s.1 = v }
+      }
+      f(i, s.0, s.1); r += paso
+    }
+  }
+}
+/// Hace sonar una capturadora por la salida de la Mac. OBS la sigue recibiendo igual: solo se escucha una copia.
+final class CanalCaptura: Canal {
+  private var ent = AudioObjectID(0), sal = AudioObjectID(0), ioE: AudioDeviceIOProcID?, ioS: AudioDeviceIOProcID?; private(set) var puente: Puente?
+  init(clave: String, captura: AudioObjectID, vol: Float, salida: AudioObjectID) {
+    super.init(clave: clave, vol: vol); ent = captura; sal = salida
+    func hz(_ o: AudioObjectID) -> Double { var a = dir(kAudioDevicePropertyNominalSampleRate), v = 0.0, n = UInt32(8); return AudioObjectGetPropertyData(o, &a, 0, nil, &n, &v) == noErr ? v : 0 }
+    for o in [ent, sal] { var a = dir(kAudioDevicePropertyBufferFrameSize), v: UInt32 = 256; AudioObjectSetPropertyData(o, &a, 0, nil, 4, &v) }   // bloques cortos, menos retraso; solo cuenta para Matiz
+    guard hz(ent) > 0, hz(sal) > 0 else { error = "hz"; return }
+    let p = Puente(entra: hz(ent), sale: hz(sal), bloque: Int(numero(ent, kAudioDevicePropertyBufferFrameSize))), g = gan; puente = p
+    var e = AudioDeviceCreateIOProcIDWithBlock(&ioE, ent, nil) { _, E, _, _, _ in
+      let b = E.pointee.mBuffers, c = Int(b.mNumberChannels); guard c > 0, let x = b.mData?.assumingMemoryBound(to: Float.self) else { return }
+      var pico: Float = 0; p.mete(Int(b.mDataByteSize) / (4 * c)) { i in let l = x[i * c], r = c > 1 ? x[i * c + 1] : l; pico = max(pico, abs(l), abs(r)); return (l, r) }
+      g[2] = max(g[2], pico); g[3] = max(g[3], pico)
+    }
+    if e != noErr { error = "entrada \(e)"; return }
+    e = AudioDeviceCreateIOProcIDWithBlock(&ioS, sal, nil) { _, _, _, S, _ in
+      let S = UnsafeMutableAudioBufferListPointer(S); for b in S { if let q = b.mData { memset(q, 0, Int(b.mDataByteSize)) } }
+      guard let s = S.first, let q = s.mData?.assumingMemoryBound(to: Float.self) else { return }
+      let c = Int(s.mNumberChannels), otro = c == 1 && S.count > 1 ? S[1].mData?.assumingMemoryBound(to: Float.self) : nil; var a = g[1]; let meta = g[0]
+      p.saca(Int(s.mDataByteSize) / (4 * max(c, 1))) { i, l, r in
+        a += (meta - a) * 0.002
+        if c >= 2 { q[i * c] = l * a; q[i * c + 1] = r * a } else if let x = otro { q[i] = l * a; x[i] = r * a } else { q[i] = (l + r) * 0.5 * a }
+      }
+      g[1] = a
+    }
+    if e != noErr { error = "salida \(e)"; return }
+    e = AudioDeviceStart(ent, ioE); if e == noErr { e = AudioDeviceStart(sal, ioS) }; if e != noErr { error = "inicio \(e)" }
+  }
+  deinit { for (o, i) in [(ent, ioE), (sal, ioS)] { if let i { AudioDeviceStop(o, i); AudioDeviceDestroyIOProcID(o, i) } } }
 }
 
 // MARK: - Estado
@@ -106,7 +187,7 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
 @MainActor final class Niveles: ObservableObject { @Published var v: [String: Double] = [:]; @Published var entrada = 1.0 }
 
 @MainActor final class Mezcla: ObservableObject {
-  @Published var apps: [Ficha] = []; @Published var aviso = ""; @Published var faltaPermiso = false; @Published var inicio = false
+  @Published var apps: [Ficha] = []; @Published var aviso = ""; @Published var faltaPermiso: String?; @Published var inicio = false
   func alEncender(_ v: Bool) { do { if v { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } } catch { print("inicio:", error.localizedDescription) }; inicio = SMAppService.mainApp.status == .enabled }
   // programas de transmisión: el sonido del directo pasa por ellos y nunca se tocan
   let intocables = ["com.obsproject.obs-studio", "com.tiktok.livestudio.desktop", Bundle.main.bundleIdentifier ?? "io.github.itlsz.matiz"]
@@ -114,14 +195,16 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   let conOBS = ["com.spotify.client"]
   var siempre: [String] { NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty ? [] : conOBS }
   let niveles = Niveles(); private var colores: [String: Color] = [:]
-  private var canales: [String: Canal] = [:], vistas: [String: Date] = [:], fichas: [String: Origen] = [:], quien: [AudioObjectID: (pid_t, String)] = [:], espera: [String: Int] = [:], webs = navegadores()
-  private let D = UserDefaults.standard
+  private var canales: [String: Canal] = [:], vistas: [String: Date] = [:], fichas: [String: Origen] = [:], quien: [AudioObjectID: (pid_t, String)] = [:], espera: [String: Int] = [:], webs = navegadores(), consolas = capturas()
+  private let D = UserDefaults.standard; private var pidiendo = false
   private func vol(_ b: String) -> Double { D.object(forKey: "vol." + b) as? Double ?? 1 }
-  private func mudo(_ b: String) -> Bool { D.bool(forKey: "mudo." + b) }
+  // una capturadora empieza callada: solo se escucha si alguien la enciende
+  private func mudo(_ b: String) -> Bool { D.object(forKey: "mudo." + b) as? Bool ?? b.hasPrefix(deCaptura) }
 
   func arranca() {
     revisa()
     for s in [kAudioHardwarePropertyProcessObjectList, kAudioHardwarePropertyDefaultOutputDevice] { var a = dir(s); AudioObjectAddPropertyListenerBlock(sistema, &a, .main) { _, _ in Task { @MainActor in self.revisa() } } }
+    var a = dir(kAudioHardwarePropertyDevices); AudioObjectAddPropertyListenerBlock(sistema, &a, .main) { _, _ in Task { @MainActor in self.consolas = capturas(); self.revisa() } }
     // al despertar la Mac los canales pueden quedar mudos: se rehacen
     NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in Task { @MainActor in self.canales = [:]; self.revisa() } }
     // un navegador recién instalado también cuenta
@@ -159,26 +242,38 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
       abiertas.insert(id); if G[id] == nil { G[id] = ([], false) }
     }
     for id in vistas.keys where G[id] == nil { vistas[id] = nil }
-    let fijas = siempre, sal = texto(AudioObjectID(numero(sistema, kAudioHardwarePropertyDefaultOutputDevice)), kAudioDevicePropertyDeviceUID) ?? ""
-    var fallo = "", permiso = false
+    let fijas = siempre, salida = AudioObjectID(numero(sistema, kAudioHardwarePropertyDefaultOutputDevice)), sal = texto(salida, kAudioDevicePropertyDeviceUID) ?? ""
+    var fallo = "", permiso: String?
+    for k in consolas {
+      let id = k.id, v = vol(id), prendida = !mudo(id) && v > 0; abiertas.insert(id)
+      if fichas[id] == nil { fichas[id] = Origen(id: id, nombre: T("Consola", "Console") + " (\(texto(k.objeto, kAudioObjectPropertyName) ?? "HDMI"))", icono: iconoConsola()) }
+      let p = AVCaptureDevice.authorizationStatus(for: .audio)
+      if prendida, p == .notDetermined { if !pidiendo { pidiendo = true; AVCaptureDevice.requestAccess(for: .audio) { _ in Task { @MainActor in self.pidiendo = false; self.revisa() } } } }
+      else if prendida, p != .authorized { fallo = T("Para oír la consola, permite el micrófono a Matiz.", "To hear the console, allow Matiz to use the microphone."); permiso = "Privacy_Microphone" }
+      if prendida, p == .authorized, salida != 0 {
+        let clave = "\(k.objeto)|\(sal)"; if canales[id]?.clave != clave { canales[id] = nil; canales[id] = CanalCaptura(clave: clave, captura: k.objeto, vol: Float(v), salida: salida) }
+        let c = canales[id]!; c.gan[0] = Float(v * v); if let e = c.error { fallo = T("No pude reproducir la consola (\(e)).", "Couldn’t play the console (\(e)).") }
+      } else { canales[id] = nil }   // callada no se abre: así macOS no muestra el aviso de micrófono en uso
+    }
     for (id, g) in G {
       let v = vol(id), m = mudo(id) || v == 0
       if g.ids.isEmpty { canales[id] = nil; espera[id] = nil; continue }              // abierta, pero todavía sin audio
       if !m && v >= 0.995 && !fijas.contains(id) { canales[id] = nil; espera[id] = nil; continue }              // al 100 % no se interviene
       let clave = "\(g.ids.sorted())|\(sal)"
-      if canales[id]?.clave != clave { canales[id] = nil; canales[id] = Canal(clave: clave, ids: g.ids.sorted(), vol: Float(m ? 0 : v), salida: sal) }
+      if canales[id]?.clave != clave { canales[id] = nil; canales[id] = CanalApp(clave: clave, ids: g.ids.sorted(), vol: Float(m ? 0 : v), salida: sal) }
       let c = canales[id]!; c.gan[0] = m ? 0 : Float(v * v); if let e = c.error { fallo = T("No pude controlar una app (\(e)).", "Couldn’t control an app (\(e)).") }
       // sin permiso macOS entrega silencio: avisa si la app suena y no llega nada
       if g.suena { if c.gan[2] == 0 { espera[id, default: 0] += 1 } else { espera[id] = 0 } }
     }
-    for id in canales.keys where G[id] == nil { canales[id] = nil; espera[id] = nil }
-    if fallo.isEmpty, espera.values.contains(where: { $0 >= 5 }) { fallo = T("Si una app no se oye, falta el permiso de audio.", "If an app has gone silent, audio permission is missing."); permiso = true }
+    let conectadas = Set(consolas.map(\.id)); for id in canales.keys where G[id] == nil && !conectadas.contains(id) { canales[id] = nil; espera[id] = nil }
+    if fallo.isEmpty, espera.values.contains(where: { $0 >= 5 }) { fallo = T("Si una app no se oye, falta el permiso de audio.", "If an app has gone silent, audio permission is missing."); permiso = "Privacy_AudioCapture" }
     aviso = fallo; faltaPermiso = permiso
     // primero lo que ha sonado y después lo que está listo para sonar. Lo que no tiene ventana se va al minuto de callarse
+    for id in conectadas { G[id] = ([], (canales[id]?.gan[3] ?? 0) > 0) }
     apps = G.filter { g in abiertas.contains(g.key) || vistas[g.key].map { Date().timeIntervalSince($0) < 60 } ?? false }
       .compactMap { id, g in fichas[id].map { Ficha(id: id, nombre: $0.nombre, icono: $0.icono, vol: vol(id), mudo: mudo(id), suena: g.suena, color: color(id, $0.icono)) } }
       .sorted { a, b in let x = vistas[a.id] != nil, y = vistas[b.id] != nil; return x != y ? x : a.nombre.localizedStandardCompare(b.nombre) == .orderedAscending }
-    if ent["REGISTRO"] != nil { print(apps.map { "\($0.id) vol=\($0.vol) mudo=\($0.mudo) suena=\($0.suena) canal=\(canales[$0.id] != nil) recibe=\(canales[$0.id]?.gan[2] ?? -1)" }.joined(separator: " ; "), aviso); for c in canales.values { c.gan[2] = 0 } }
+    if ent["REGISTRO"] != nil { print(apps.map { "\($0.id) vol=\($0.vol) mudo=\($0.mudo) suena=\($0.suena) canal=\(canales[$0.id] != nil) recibe=\(canales[$0.id]?.gan[2] ?? -1)\((canales[$0.id] as? CanalCaptura)?.puente.map { " cortes=\($0.saltos)" } ?? "")" }.joined(separator: " ; "), aviso); for c in canales.values { c.gan[2] = 0 } }
   }
 }
 
@@ -252,7 +347,7 @@ struct Panel: View {
       if m.apps.count > 8 { ScrollView { lista }.frame(height: 560) } else { lista }
       if !m.aviso.isEmpty { VStack(alignment: .leading, spacing: 8) {
         Text(m.aviso).font(.system(size: 12, design: .rounded)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-        if m.faltaPermiso { Button(T("Abrir Ajustes", "Open Settings")) { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!) }.controlSize(.small) }
+        if let p = m.faltaPermiso { Button(T("Abrir Ajustes", "Open Settings")) { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(p)")!) }.controlSize(.small) }
       } }
     }.padding(18).frame(width: 340).foregroundStyle(.white)
   }

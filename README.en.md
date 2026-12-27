@@ -71,6 +71,15 @@ Sounds from the system itself, such as alerts or Control Center. It only appears
 </details>
 
 <details>
+<summary><strong>Can I hear my console on the Mac?</strong></summary>
+<br>
+
+Yes, if it’s connected through a USB capture card. It appears in the list as **Console** and starts muted. Click its icon and allow microphone access: macOS treats the capture card as one, but Matiz doesn’t use your own microphone or record anything.
+
+It plays through the output selected on your Mac. Use wired headphones for gaming, because Bluetooth adds delay.
+</details>
+
+<details>
 <summary><strong>An app has gone silent</strong></summary>
 <br>
 

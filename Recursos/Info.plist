@@ -31,6 +31,8 @@
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Lets you change the volume of each app separately. Audio is never recorded or sent.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Lets you hear the console connected to your capture card on this Mac. Your microphone isn’t used and nothing is recorded.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 iTLSZ. MIT.</string>
 </dict>
