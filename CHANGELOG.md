@@ -4,7 +4,6 @@
 
 **Nuevo**
 
-- En una llamada, Matiz puede bajar lo demás a la mitad y devolverlo al colgar.
 - Refuerzo de hasta ×2 para las apps que suenan bajito (clic derecho en la app).
 - Cambio de la salida de audio desde el menú de la M.
 - «Devolver al 100 %», para una app o para todas.

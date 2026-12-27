@@ -22,14 +22,6 @@ Haz clic en la **M** de la barra de menú para abrir o cerrar la ventana. Verás
 
 **Clic derecho en una app** para reforzarla hasta ×2 o devolverla al 100 %. **Clic derecho en la M** para cambiar la salida de audio y ver las demás opciones.
 
-## En una llamada, lo demás baja solo
-
-Matiz nota cuándo hablas por FaceTime, Zoom, Discord, WhatsApp u otra app de llamadas, y te ofrece **bajar lo demás a la mitad**. Las voces no se tocan.
-
-Si mueves una barra durante la llamada, Matiz lo recuerda para la próxima. Al colgar, vuelven tus volúmenes de siempre.
-
-Se activa desde el aviso de la ventana o con clic derecho en la **M**. Para saberlo, Matiz solo mira qué app usa el micrófono: nunca lo escucha. Con OBS abierto no cambia nada.
-
 ## Tú en silencio, tu público con música
 
 <img src="docs/directo.svg" width="100%" alt="Tú: Spotify en silencio en tu Mac. Tu público: la música sigue en el directo.">

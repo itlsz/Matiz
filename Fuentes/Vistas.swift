@@ -66,24 +66,6 @@ struct Fila: View {
     }
   }
 }
-/// Aparece en una llamada: dice qué volúmenes se usan u ofrece bajar lo demás.
-struct Aviso: View {
-  @ObservedObject var m: Mezcla
-  var body: some View {
-    HStack(spacing: 8) {
-      Image(systemName: "phone.fill").accessibilityHidden(true)
-      Text(T("En llamada", "On a call")).fontWeight(.semibold)
-      Spacer()
-      if m.momentos { Text(T("Volúmenes para llamadas", "Call volumes")).foregroundStyle(.white.opacity(0.65)) }
-      else {
-        Button(T("Bajar lo demás", "Lower the rest")) { m.momentos = true }.controlSize(.small)
-          .help(T("Baja lo demás en las llamadas y vuelve a los volúmenes de siempre al terminar", "Lowers everything else on calls and goes back to your usual volumes after"))
-      }
-    }
-    .font(.system(size: 12, design: .rounded)).padding(.horizontal, 10).padding(.vertical, 8)
-    .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.08)))
-  }
-}
 struct Panel: View {
   @ObservedObject var m: Mezcla
   var lista: some View { VStack(alignment: .leading, spacing: 18) { ForEach(m.apps) { Fila(f: $0, m: m) } } }
@@ -95,7 +77,6 @@ struct Panel: View {
           Image(systemName: "power").font(.system(size: 12, weight: .heavy)).foregroundStyle(m.inicio ? Color(red: 0.05, green: 0.07, blue: 0.16) : .white.opacity(0.65)).frame(width: 26, height: 26).background(Circle().fill(m.inicio ? Color(red: 0.36, green: 0.92, blue: 0.75) : .white.opacity(0.12)))
         }.buttonStyle(.plain).help(m.inicio ? T("Se abre al encender la Mac. Clic para quitarlo", "Opens at login. Click to turn off") : T("No se abre al encender la Mac. Clic para activarlo", "Doesn’t open at login. Click to turn on")).accessibilityLabel(T("Abrir al encender la Mac", "Open at login")).accessibilityValue(m.inicio ? T("Activado", "On") : T("Desactivado", "Off"))
       }
-      if m.detectado != .normal { Aviso(m: m) }
       if m.apps.isEmpty { Text(T("No hay ninguna app con sonido abierta.", "No apps with sound are open.")).foregroundStyle(.white.opacity(0.65)).font(.system(size: 13, design: .rounded)) }
       // con muchas apps la lista se desplaza en vez de salirse de la pantalla
       if m.apps.count > 8 { ScrollView { lista }.frame(height: 560) } else { lista }

@@ -22,14 +22,6 @@ Click the **M** in the menu bar to open or close the window. You see the open ap
 
 **Right-click an app** to boost it up to ×2 or reset it to 100%. **Right-click the M** to change the audio output and see the other options.
 
-## On a call, everything else goes down
-
-Matiz notices when you talk on FaceTime, Zoom, Discord, WhatsApp or another calling app, and offers to **lower everything else to half**. Voices stay as they are.
-
-If you move a bar during the call, Matiz remembers it for the next one. When you hang up, your usual volumes come back.
-
-Turn it on from the notice in the window or by right-clicking the **M**. To know, Matiz only checks which app is using the microphone: it never listens to it. With OBS open, nothing changes.
-
 ## Silence for you, music for your audience
 
 <img src="docs/live.svg" width="100%" alt="You: Spotify muted on your Mac. Your audience: the music stays in the stream.">

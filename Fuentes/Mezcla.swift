@@ -13,17 +13,9 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   func alEncender(_ v: Bool) { do { if v { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } } catch { print("inicio:", error.localizedDescription) }; inicio = SMAppService.mainApp.status == .enabled }
   // programas de transmisión: el sonido del directo pasa por ellos y nunca se tocan
   let intocables = ["com.obsproject.obs-studio", "com.tiktok.livestudio.desktop", Bundle.main.bundleIdentifier ?? "io.github.itlsz.matiz"]
-  let deDirecto = ["com.obsproject.obs-studio", "com.tiktok.livestudio.desktop"]
   /// Con OBS abierto, Spotify pasa siempre por aquí, incluso al 100 %: así la música llega al directo con un nivel constante.
   let conOBS = ["com.spotify.client"]
   var siempre: [String] { NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty ? [] : conOBS }
-  /// Apps de llamadas. Los navegadores cuentan también cuando usan el micrófono. OBS no: lo tiene abierto siempre.
-  let deLlamadas: Set<String> = ["com.apple.FaceTime", "us.zoom.xos", "com.microsoft.teams2", "com.microsoft.teams", "com.hnc.Discord", "com.hnc.DiscordPTB", "com.hnc.DiscordCanary", "com.tinyspeck.slackmacgap",
-    "net.whatsapp.WhatsApp", "Cisco-Systems.Spark", "ru.keepcoder.Telegram", "org.whispersystems.signal-desktop"]
-  /// Lo que está pasando y el momento que se aplica, que es el normal si nadie activó las llamadas.
-  @Published var detectado = Momento.normal; @Published private(set) var momento = Momento.normal
-  @Published var momentos = UserDefaults.standard.bool(forKey: "momentos") { didSet { D.set(momentos, forKey: "momentos"); revisa() } }
-  private var enLlamada = Set<String>(), ultimoMicrofono = Date.distantPast
   let niveles = Niveles(); private var colores: [String: Color] = [:]
   private var canales: [String: Canal] = [:], vistas: [String: Date] = [:], fichas: [String: Origen] = [:], quien: [AudioObjectID: (pid_t, String)] = [:], espera: [String: Int] = [:], webs = navegadores(), consolas = capturas()
   private var fallos: [String: (clave: String, error: String, veces: Int, hasta: Date)] = [:]
@@ -31,14 +23,9 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   private var permisoVisto: EstadoPermiso?, consultando = false, ultimaConsulta = Date.distantPast
   private var recibio = false   // ya llegó sonido alguna vez: el permiso está dado
   private let D = UserDefaults.standard; private var pidiendo = false
-  private func baja(_ b: String) -> Bool { momento == .llamada && b != delSistema && !enLlamada.contains(b) }
-  /// Lo guardado para este momento o, si no hay nada, para el normal.
-  private func leido(_ campo: String, _ b: String) -> Any? { D.object(forKey: Reglas.clave(campo, b, momento)) ?? D.object(forKey: Reglas.clave(campo, b, .normal)) }
-  private func guarda(_ campo: String, _ b: String, _ v: Any) { D.set(v, forKey: Reglas.clave(campo, b, momento)) }
-  private func vol(_ b: String) -> Double {
-    let propio = momento == .normal ? nil : D.object(forKey: Reglas.clave("vol", b, momento)) as? Double
-    return Reglas.volumen(normal: D.object(forKey: Reglas.clave("vol", b, .normal)) as? Double ?? 1, propio: propio, baja: baja(b))
-  }
+  private func leido(_ campo: String, _ b: String) -> Any? { D.object(forKey: Reglas.clave(campo, b)) }
+  private func guarda(_ campo: String, _ b: String, _ v: Any) { D.set(v, forKey: Reglas.clave(campo, b)) }
+  private func vol(_ b: String) -> Double { leido("vol", b) as? Double ?? 1 }
   // una capturadora empieza callada: solo se escucha si alguien la enciende
   private func mudo(_ b: String) -> Bool { leido("mudo", b) as? Bool ?? b.hasPrefix(deCaptura) }
   private func refuerzo(_ b: String) -> Double { max(1, leido("refuerzo", b) as? Double ?? 1) }
@@ -86,7 +73,6 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
 
   func revisa() {
     var G: [String: (ids: [AudioObjectID], suena: Bool)] = [:]
-    var llamando = Set<String>()
     let P = procesos(); quien = quien.filter { P.contains($0.key) }
     for o in P {
       let pid = pid_t(bitPattern: numero(o, kAudioProcessPropertyPID)); if pid <= 0 { continue }
@@ -96,7 +82,6 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
         if id != delSistema && !id.hasPrefix("/") { quien[o] = (pid, id) }   // sin app todavía: se vuelve a mirar, puede estar arrancando
       }
       if intocables.contains(id) { continue }
-      if deLlamadas.contains(id) || webs.contains(id), numero(o, kAudioProcessPropertyIsRunningInput) != 0 { llamando.insert(id) }
       let s = numero(o, kAudioProcessPropertyIsRunningOutput) != 0; var g = G[id] ?? ([], false); g.ids.append(o); g.suena = g.suena || s; G[id] = g; if s { vistas[id] = Date() }
     }
     // toda app abierta que pueda sonar sale en la lista, aunque ahora esté callada: las que ya prepararon el audio, los navegadores y las que sonaron antes
@@ -107,12 +92,6 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
       abiertas.insert(id); if G[id] == nil { G[id] = ([], false) }
     }
     for id in vistas.keys where G[id] == nil { vistas[id] = nil }
-    if !llamando.isEmpty { enLlamada = llamando; ultimoMicrofono = Date() }
-    let hablando = Reglas.sigueLaLlamada(segundosSinMicrofono: Date().timeIntervalSince(ultimoMicrofono))
-    let transmitiendo = deDirecto.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
-    let hay = Reglas.momento(transmitiendo: transmitiendo, enLlamada: hablando, activados: true), aplica = momentos ? hay : .normal
-    if detectado != hay { detectado = hay }
-    if momento != aplica { momento = aplica }
 
     let fijas = siempre, dispositivo = salidaActual(), sal = texto(dispositivo, kAudioDevicePropertyDeviceUID) ?? "", hz = Int(frecuencia(dispositivo))
     if canales.values.contains(where: { $0 is CanalApp && $0.gan[2] > 0 }) { recibio = true }
@@ -165,6 +144,6 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
     apps = G.filter { g in abiertas.contains(g.key) || vistas[g.key].map { Date().timeIntervalSince($0) < 60 } ?? false }
       .compactMap { id, g in fichas[id].map { Ficha(id: id, nombre: $0.nombre, icono: $0.icono, vol: vol(id), mudo: mudo(id), suena: g.suena, color: color(id, $0.icono), refuerzo: refuerzo(id)) } }
       .sorted { a, b in let x = vistas[a.id] != nil, y = vistas[b.id] != nil; return x != y ? x : a.nombre.localizedStandardCompare(b.nombre) == .orderedAscending }
-    if ent["REGISTRO"] != nil { print(apps.map { "\($0.id) vol=\($0.vol) mudo=\($0.mudo) suena=\($0.suena) canal=\(canales[$0.id] != nil) recibe=\(canales[$0.id] is CanalCaptura ? canales[$0.id]!.gan[2] : recibe[$0.id] ?? -1)\((canales[$0.id] as? CanalCaptura)?.puente.map { " cortes=\($0.saltos)" } ?? "")" }.joined(separator: " ; "), "momento=\(momento.rawValue) detectado=\(detectado.rawValue) permiso=\(estado)", aviso); for c in canales.values where c is CanalCaptura { c.gan[2] = 0 } }
+    if ent["REGISTRO"] != nil { print(apps.map { "\($0.id) vol=\($0.vol) mudo=\($0.mudo) suena=\($0.suena) canal=\(canales[$0.id] != nil) recibe=\(canales[$0.id] is CanalCaptura ? canales[$0.id]!.gan[2] : recibe[$0.id] ?? -1)\((canales[$0.id] as? CanalCaptura)?.puente.map { " cortes=\($0.saltos)" } ?? "")" }.joined(separator: " ; "), "permiso=\(estado)", aviso); for c in canales.values where c is CanalCaptura { c.gan[2] = 0 } }
   }
 }

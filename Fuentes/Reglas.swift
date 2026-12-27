@@ -3,9 +3,6 @@ import Foundation
 
 enum EstadoPermiso: Int32 { case concedido, negado, sinPreguntar, desconocido }
 
-/// En una llamada se usan volúmenes propios. Lo que no se haya tocado en ella sale del normal.
-enum Momento: String { case normal, llamada }
-
 /// Así empieza el identificador de una capturadora de video.
 let deCaptura = "captura:"
 
@@ -37,18 +34,9 @@ enum Reglas {
     if recibio || e == .concedido { return false }
     return e == .negado || revisionesEnSilencio >= 5
   }
-  /// Con OBS abierto, hablar por Discord es parte del directo y no una llamada que baje la música.
-  static func momento(transmitiendo: Bool, enLlamada: Bool, activados: Bool) -> Momento {
-    if !activados { return .normal }
-    return enLlamada && !transmitiendo ? .llamada : .normal
-  }
-  /// Algunas apps sueltan el micrófono un instante al silenciarlo: la llamada termina cuando lleva 8 segundos sin usarse.
-  static func sigueLaLlamada(segundosSinMicrofono s: TimeInterval) -> Bool { s < 8 }
-  /// Lo elegido en este momento manda. Si no se ha tocado, vale el normal, a la mitad cuando otra app está en llamada.
-  static func volumen(normal: Double, propio: Double?, baja: Bool) -> Double { propio ?? (baja ? normal * 0.5 : normal) }
-  /// Dónde se guarda cada ajuste. El normal conserva las claves de las versiones anteriores.
-  static func clave(_ campo: String, _ id: String, _ m: Momento) -> String { m == .normal ? "\(campo).\(id)" : "\(campo)@\(m.rawValue).\(id)" }
+  /// Dónde se guarda cada ajuste: las mismas claves desde la versión 1.0.
+  static func clave(_ campo: String, _ id: String) -> String { "\(campo).\(id)" }
   /// Lo que borra «Devolver todo al 100 %». Una consola encendida o callada se queda como estaba.
-  static func seBorra(_ clave: String) -> Bool { esAjuste(clave) && !(clave.hasPrefix("mudo") && clave.contains("." + deCaptura)) }
-  static func esAjuste(_ clave: String) -> Bool { ["vol", "mudo", "refuerzo"].contains { clave.hasPrefix($0 + ".") || clave.hasPrefix($0 + "@") } }
+  static func seBorra(_ clave: String) -> Bool { esAjuste(clave) && !clave.hasPrefix("mudo." + deCaptura) }
+  static func esAjuste(_ clave: String) -> Bool { ["vol", "mudo", "refuerzo"].contains { clave.hasPrefix($0 + ".") } }
 }

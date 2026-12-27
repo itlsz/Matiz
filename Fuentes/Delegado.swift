@@ -70,7 +70,6 @@ final class Ventana: NSPanel { override var canBecomeKey: Bool { true }; overrid
     }
     let lista = NSMenu(); for s in salidas() { pon(s.nombre, #selector(cambiaSalida(_:)), marcado: s.id == actual, en: lista).tag = Int(s.id) }
     let sub = NSMenuItem(title: T("Salida de audio", "Audio output"), action: nil, keyEquivalent: ""); sub.submenu = lista; n.addItem(sub)
-    _ = pon(T("Bajar lo demás en las llamadas", "Lower everything else on calls"), #selector(cambiaMomentos), marcado: m.momentos)
     _ = pon(T("Devolver todo al 100 %", "Reset everything to 100%"), #selector(restauraTodo))
     n.addItem(.separator())
     _ = pon(T("Abrir al encender la Mac", "Open at login"), #selector(cambiaInicio), marcado: m.inicio)
@@ -82,7 +81,6 @@ final class Ventana: NSPanel { override var canBecomeKey: Bool { true }; overrid
     return n
   }
   @objc func cambiaSalida(_ i: NSMenuItem) { elige(salida: AudioObjectID(i.tag)) }
-  @objc func cambiaMomentos() { m.momentos.toggle() }
   @objc func restauraTodo() { m.restauraTodo() }
   @objc func cambiaInicio() { m.alEncender(!m.inicio) }
   /// Abre la página en el navegador: Matiz no se conecta a internet.
