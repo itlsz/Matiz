@@ -1,6 +1,6 @@
 # Cambios
 
-## 1.3 (sin publicar)
+## 1.3
 
 **Nuevo**
 
