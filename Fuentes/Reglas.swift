@@ -3,8 +3,8 @@ import Foundation
 
 enum EstadoPermiso: Int32 { case concedido, negado, sinPreguntar, desconocido }
 
-/// Cada momento guarda sus propios volúmenes. Lo que no se haya tocado en él sale del normal.
-enum Momento: String { case normal, llamada, directo }
+/// En una llamada se usan volúmenes propios. Lo que no se haya tocado en ella sale del normal.
+enum Momento: String { case normal, llamada }
 
 /// Así empieza el identificador de una capturadora de video.
 let deCaptura = "captura:"
@@ -37,10 +37,10 @@ enum Reglas {
     if recibio || e == .concedido { return false }
     return e == .negado || revisionesEnSilencio >= 5
   }
-  /// El directo manda: con OBS abierto, hablar por Discord es parte del directo y no una llamada que baje la música.
+  /// Con OBS abierto, hablar por Discord es parte del directo y no una llamada que baje la música.
   static func momento(transmitiendo: Bool, enLlamada: Bool, activados: Bool) -> Momento {
     if !activados { return .normal }
-    return transmitiendo ? .directo : enLlamada ? .llamada : .normal
+    return enLlamada && !transmitiendo ? .llamada : .normal
   }
   /// Algunas apps sueltan el micrófono un instante al silenciarlo: la llamada termina cuando lleva 8 segundos sin usarse.
   static func sigueLaLlamada(segundosSinMicrofono s: TimeInterval) -> Bool { s < 8 }

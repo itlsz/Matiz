@@ -22,15 +22,13 @@ Haz clic en la **M** de la barra de menú para abrir o cerrar la ventana. Verás
 
 **Clic derecho en una app** para reforzarla hasta ×2 o devolverla al 100 %. **Clic derecho en la M** para cambiar la salida de audio y ver las demás opciones.
 
-## Momentos
+## En una llamada, lo demás baja solo
 
-Matiz nota cuándo estás en una llamada o en directo y te ofrece **recordar esos volúmenes aparte**.
+Matiz nota cuándo hablas por FaceTime, Zoom, Discord, WhatsApp u otra app de llamadas, y te ofrece **bajar lo demás a la mitad**. Las voces no se tocan.
 
-- **En una llamada**, lo demás baja a la mitad y las voces no. Si mueves una barra, Matiz lo recuerda para la próxima.
-- **En directo**, con OBS o TikTok LIVE Studio abiertos, vuelven los volúmenes que usas para transmitir.
-- **Al terminar**, todo regresa a como lo tenías.
+Si mueves una barra durante la llamada, Matiz lo recuerda para la próxima. Al colgar, vuelven tus volúmenes de siempre.
 
-Se activan desde el aviso de la ventana o con clic derecho en la **M**. Para saberlo, Matiz solo mira qué app usa el micrófono: nunca lo escucha.
+Se activa desde el aviso de la ventana o con clic derecho en la **M**. Para saberlo, Matiz solo mira qué app usa el micrófono: nunca lo escucha. Con OBS abierto no cambia nada.
 
 ## Tú en silencio, tu público con música
 

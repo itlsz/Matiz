@@ -22,15 +22,13 @@ Click the **M** in the menu bar to open or close the window. You see the open ap
 
 **Right-click an app** to boost it up to ×2 or reset it to 100%. **Right-click the M** to change the audio output and see the other options.
 
-## Moments
+## On a call, everything else goes down
 
-Matiz notices when you are on a call or live and offers to **remember those volumes separately**.
+Matiz notices when you talk on FaceTime, Zoom, Discord, WhatsApp or another calling app, and offers to **lower everything else to half**. Voices stay as they are.
 
-- **On a call**, everything else drops to half and the voices don't. Move a bar and Matiz remembers it for next time.
-- **Live**, with OBS or TikTok LIVE Studio open, the volumes you stream with come back.
-- **When you finish**, everything returns to how you had it.
+If you move a bar during the call, Matiz remembers it for the next one. When you hang up, your usual volumes come back.
 
-Turn them on from the notice in the window or by right-clicking the **M**. To know, Matiz only checks which app is using the microphone: it never listens to it.
+Turn it on from the notice in the window or by right-clicking the **M**. To know, Matiz only checks which app is using the microphone: it never listens to it. With OBS open, nothing changes.
 
 ## Silence for you, music for your audience
 

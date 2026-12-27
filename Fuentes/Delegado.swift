@@ -70,7 +70,7 @@ final class Ventana: NSPanel { override var canBecomeKey: Bool { true }; overrid
     }
     let lista = NSMenu(); for s in salidas() { pon(s.nombre, #selector(cambiaSalida(_:)), marcado: s.id == actual, en: lista).tag = Int(s.id) }
     let sub = NSMenuItem(title: T("Salida de audio", "Audio output"), action: nil, keyEquivalent: ""); sub.submenu = lista; n.addItem(sub)
-    _ = pon(T("Momentos: volúmenes propios en llamadas y directos", "Moments: separate volumes for calls and streams"), #selector(cambiaMomentos), marcado: m.momentos)
+    _ = pon(T("Bajar lo demás en las llamadas", "Lower everything else on calls"), #selector(cambiaMomentos), marcado: m.momentos)
     _ = pon(T("Devolver todo al 100 %", "Reset everything to 100%"), #selector(restauraTodo))
     n.addItem(.separator())
     _ = pon(T("Abrir al encender la Mac", "Open at login"), #selector(cambiaInicio), marcado: m.inicio)

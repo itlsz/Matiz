@@ -20,7 +20,7 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   /// Apps de llamadas. Los navegadores cuentan también cuando usan el micrófono. OBS no: lo tiene abierto siempre.
   let deLlamadas: Set<String> = ["com.apple.FaceTime", "us.zoom.xos", "com.microsoft.teams2", "com.microsoft.teams", "com.hnc.Discord", "com.hnc.DiscordPTB", "com.hnc.DiscordCanary", "com.tinyspeck.slackmacgap",
     "net.whatsapp.WhatsApp", "Cisco-Systems.Spark", "ru.keepcoder.Telegram", "org.whispersystems.signal-desktop"]
-  /// Lo que está pasando y el momento que se aplica, que es el normal si los momentos están apagados.
+  /// Lo que está pasando y el momento que se aplica, que es el normal si nadie activó las llamadas.
   @Published var detectado = Momento.normal; @Published private(set) var momento = Momento.normal
   @Published var momentos = UserDefaults.standard.bool(forKey: "momentos") { didSet { D.set(momentos, forKey: "momentos"); revisa() } }
   private var enLlamada = Set<String>(), ultimoMicrofono = Date.distantPast

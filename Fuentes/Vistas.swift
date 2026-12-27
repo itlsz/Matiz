@@ -66,20 +66,18 @@ struct Fila: View {
     }
   }
 }
-/// Aparece en una llamada o un directo: dice qué volúmenes se usan u ofrece recordarlos aparte.
+/// Aparece en una llamada: dice qué volúmenes se usan u ofrece bajar lo demás.
 struct Aviso: View {
   @ObservedObject var m: Mezcla
   var body: some View {
-    let directo = m.detectado == .directo
     HStack(spacing: 8) {
-      Image(systemName: directo ? "dot.radiowaves.left.and.right" : "phone.fill").accessibilityHidden(true)
-      Text(directo ? T("En directo", "Live") : T("En llamada", "On a call")).fontWeight(.semibold)
+      Image(systemName: "phone.fill").accessibilityHidden(true)
+      Text(T("En llamada", "On a call")).fontWeight(.semibold)
       Spacer()
-      if m.momentos { Text(T("Volúmenes de este momento", "Volumes for this moment")).foregroundStyle(.white.opacity(0.65)) }
+      if m.momentos { Text(T("Volúmenes para llamadas", "Call volumes")).foregroundStyle(.white.opacity(0.65)) }
       else {
-        Button(T("Recordar aparte", "Remember separately")) { m.momentos = true }.controlSize(.small)
-          .help(directo ? T("Guarda estos volúmenes para tus directos y vuelve a los de siempre al terminar", "Keeps these volumes for your streams and goes back to your usual ones after")
-            : T("Baja lo demás en las llamadas y vuelve a los volúmenes de siempre al terminar", "Lowers everything else on calls and goes back to your usual volumes after"))
+        Button(T("Bajar lo demás", "Lower the rest")) { m.momentos = true }.controlSize(.small)
+          .help(T("Baja lo demás en las llamadas y vuelve a los volúmenes de siempre al terminar", "Lowers everything else on calls and goes back to your usual volumes after"))
       }
     }
     .font(.system(size: 12, design: .rounded)).padding(.horizontal, 10).padding(.vertical, 8)
