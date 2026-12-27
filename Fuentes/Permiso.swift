@@ -15,3 +15,10 @@ func estadoPermiso() -> EstadoPermiso {
   default: return .desconocido
   }
 }
+/// macOS recuerda la respuesta mientras Matiz está abierto, aunque el permiso cambie. Una copia que solo pregunta y termina recibe la de ahora.
+let soloPermiso = "--permiso"
+func permisoDeAhora(_ listo: @escaping @MainActor (EstadoPermiso) -> Void) {
+  let p = Process(); p.executableURL = Bundle.main.executableURL; p.arguments = [soloPermiso]
+  p.terminationHandler = { let c = $0.terminationStatus; Task { @MainActor in listo(EstadoPermiso(rawValue: c) ?? .desconocido) } }
+  do { try p.run() } catch { Task { @MainActor in listo(.desconocido) } }
+}

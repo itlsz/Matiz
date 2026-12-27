@@ -1,7 +1,7 @@
 // Las decisiones de Matiz que no dependen de macOS. Se comprueban con ./probar.sh
 import Foundation
 
-enum EstadoPermiso { case concedido, negado, sinPreguntar, desconocido }
+enum EstadoPermiso: Int32 { case concedido, negado, sinPreguntar, desconocido }
 
 /// Cada momento guarda sus propios volúmenes. Lo que no se haya tocado en él sale del normal.
 enum Momento: String { case normal, llamada, directo }

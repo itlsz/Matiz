@@ -28,6 +28,7 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   private var canales: [String: Canal] = [:], vistas: [String: Date] = [:], fichas: [String: Origen] = [:], quien: [AudioObjectID: (pid_t, String)] = [:], espera: [String: Int] = [:], webs = navegadores(), consolas = capturas()
   private var fallos: [String: (clave: String, error: String, veces: Int, hasta: Date)] = [:]
   private var recibe: [String: Float] = [:], ultimaCuenta = Date.distantPast
+  private var permisoVisto: EstadoPermiso?, consultando = false, ultimaConsulta = Date.distantPast
   private var recibio = false   // ya llegó sonido alguna vez: el permiso está dado
   private let D = UserDefaults.standard; private var pidiendo = false
   private func baja(_ b: String) -> Bool { momento == .llamada && b != delSistema && !enLlamada.contains(b) }
@@ -115,9 +116,13 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
 
     let fijas = siempre, dispositivo = salidaActual(), sal = texto(dispositivo, kAudioDevicePropertyDeviceUID) ?? "", hz = Int(frecuencia(dispositivo))
     if canales.values.contains(where: { $0 is CanalApp && $0.gan[2] > 0 }) { recibio = true }
-    else if recibio, espera.values.contains(where: { $0 >= 5 }), estadoPermiso() == .negado { recibio = false }   // quitaron el permiso con Matiz abierto
     let pide = G.contains { !$0.value.ids.isEmpty && necesita($0.key, fijas) }
-    let estado: EstadoPermiso = recibio ? .concedido : pide ? estadoPermiso() : .desconocido
+    let estado: EstadoPermiso = recibio ? .concedido : pide ? permisoVisto ?? estadoPermiso() : .desconocido
+    // si no llega sonido, o falta el permiso, se pregunta otra vez: pudo cambiar en Ajustes con Matiz abierto
+    if pide, !consultando, estado == .negado || espera.values.contains(where: { $0 >= 3 }), Date().timeIntervalSince(ultimaConsulta) > 5 {
+      consultando = true; ultimaConsulta = Date()
+      permisoDeAhora { r in self.consultando = false; if r == .desconocido || r == estado { return }; self.permisoVisto = r; if r == .negado { self.recibio = false }; self.revisa() }
+    }
     var fallo = "", ajustes: String?
     for k in consolas {
       let id = k.id, q = ganancia(id), p = AVCaptureDevice.authorizationStatus(for: .audio); abiertas.insert(id)
@@ -153,7 +158,7 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
     }
     let conectadas = Set(consolas.map(\.id)); for id in canales.keys where G[id] == nil && !conectadas.contains(id) { canales[id] = nil; espera[id] = nil; fallos[id] = nil }
     let permiso = pide && Reglas.faltaPermiso(estado, recibio: recibio, revisionesEnSilencio: espera.values.max() ?? 0)
-    if permiso { fallo = T("Falta el permiso de audio. Actívalo en Ajustes y vuelve a abrir Matiz.", "Audio permission is missing. Turn it on in Settings, then reopen Matiz."); ajustes = "Privacy_AudioCapture" }
+    if permiso { fallo = T("Falta el permiso de audio. Actívalo en Ajustes. Si sigue igual, vuelve a abrir Matiz.", "Audio permission is missing. Turn it on in Settings. If nothing changes, reopen Matiz."); ajustes = "Privacy_AudioCapture" }
     aviso = fallo; faltaPermiso = ajustes
     // primero lo que ha sonado y después lo que está listo para sonar. Lo que no tiene ventana se va al minuto de callarse
     for id in conectadas { G[id] = ([], (canales[id]?.gan[3] ?? 0) > 0) }
