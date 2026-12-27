@@ -1,26 +1,28 @@
-<p align="center"><img src="docs/portada.svg" width="100%" alt="Matiz. Cada app, a su volumen. Gratis y de código abierto para macOS"></p>
+<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest"><img src="docs/portada.svg" width="100%" alt="Matiz. Cada app, a su volumen. Baja la música sin bajar la llamada. Gratis para Mac."></a></p>
 
-<p align="center">
-<a href="https://github.com/itlsz/Matiz/releases/latest"><img src="https://img.shields.io/github/v/release/itlsz/Matiz?style=for-the-badge&label=Descargar&labelColor=1b1840&color=29b6e0" alt="Descargar la última versión"></a>
-<img src="https://img.shields.io/badge/macOS-14.4%2B-5c7dff?style=for-the-badge&labelColor=1b1840" alt="macOS 14.4 o posterior">
-<a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-d63f9c?style=for-the-badge&labelColor=1b1840" alt="Licencia MIT"></a>
-</p>
+<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg"><img src="docs/descargar.svg" height="60" alt="Descargar para Mac"></a></p>
 
-<p align="center">Español | <a href="README.en.md">English</a></p>
+<p align="center">Gratis y de código abierto. Para macOS 14.4 o posterior.<br>Español | <a href="README.en.md">English</a></p>
 
-Tu Mac tiene un solo volumen para todo. **Matiz le da uno a cada aplicación**, desde la barra de menú.
+Tu Mac tiene un solo volumen para todo. Si bajas la música, también bajas la llamada. **Matiz le da un volumen a cada aplicación**, desde la barra de menú.
+
+<img src="docs/demo.gif" width="100%" alt="Demostración con la ventana de Matiz: se abre desde la M de la barra de menú, Spotify baja de 100 a 28 mientras FaceTime sigue igual, y un clic silencia Safari y otro lo devuelve.">
+
+## Úsala en tres pasos
+
+1. **Haz clic en la M** de la barra de menú. Verás las apps abiertas que pueden sonar.
+2. **Arrastra la barra** de una app para subirla o bajarla. Matiz recuerda el volumen de cada una.
+3. **Haz clic en su icono** para silenciarla. Otro clic y vuelve a oírse.
 
 ## Un volumen para cada momento
 
 <img src="docs/usos.svg" width="100%" alt="En una videollamada, bajas la música y no las voces. Jugando con amigos, oyes a tu equipo y no solo el juego. Estudiando o trabajando, música suave y sin distracciones. Viendo una película, lo demás se calla sin cerrarlo.">
 
-## Así de fácil
+También puedes:
 
-<img src="docs/ventana.svg" width="100%" alt="La ventana de Matiz. El botón de encendido hace que se abra al encender la Mac. Arrastra sobre las barras para cambiar el volumen. Haz clic en el icono de una app para silenciarla o volver a oírla.">
-
-Haz clic en la **M** de la barra de menú para abrir o cerrar la ventana. Verás las aplicaciones abiertas que pueden sonar, y Matiz recordará el volumen de cada una.
-
-**Clic derecho en una app** para reforzarla hasta ×2 o devolverla al 100 %. **Clic derecho en la M** para cambiar la salida de audio y ver las demás opciones.
+- **Reforzar una app que suena bajito** hasta ×2, con clic derecho en ella.
+- **Cambiar la salida de audio**, con clic derecho en la **M**.
+- **Oír tu consola en la Mac**, si la tienes conectada con una capturadora USB.
 
 ## Tú en silencio, tu público con música
 
@@ -41,20 +43,41 @@ Mientras OBS está abierto, Spotify pasa siempre por Matiz para que su nivel sea
 
 ## Instalar
 
-1. **[Descarga Matiz](https://github.com/itlsz/Matiz/releases/latest)**, abre `Matiz.dmg` y arrastra la app a **Aplicaciones**.
-2. Ábrela. macOS la bloqueará la primera vez porque no está notarizada por Apple.
-3. Entra en **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**.
-4. Pulsa **Permitir** cuando pida grabar el audio del sistema. macOS exige ese permiso para cambiar el volumen de otras aplicaciones.
+1. **[Descarga Matiz](https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg)**, abre `Matiz.dmg` y arrastra la app a **Aplicaciones**.
+2. Ábrela. La primera vez verás el aviso que explicamos aquí abajo.
+3. Pulsa **Permitir** cuando pida grabar el audio del sistema. macOS exige ese permiso para cambiar el volumen de otras apps. Matiz no graba nada.
 
-Necesitas macOS 14.4 o posterior, en Apple Silicon o Intel. Matiz está en español e inglés.
+> [!IMPORTANT]
+> **La primera vez, macOS dirá que no puede comprobar si Matiz tiene software malicioso.** Sale porque la app no está notarizada por Apple, no porque haya encontrado un virus. Para abrirla:
+>
+> 1. Pulsa **Listo**. No la muevas a la papelera.
+> 2. Abre **Ajustes del Sistema → Privacidad y seguridad** y baja hasta **Seguridad**.
+> 3. Junto a Matiz, pulsa **Abrir igualmente** y escribe la contraseña de tu Mac.
+>
+> Solo se hace una vez por versión. Si no ves el botón, intenta abrir Matiz otra vez y vuelve a mirar.
 
-## Gratis, abierto y privado
+Funciona en Apple Silicon e Intel, aunque en Intel todavía no se ha probado. Está en español e inglés.
 
-**Gratis.** macOS no trae volumen por aplicación, y varias de las apps más completas que lo hacen son de pago. Matiz no cuesta nada: sin suscripciones, anuncios ni cuentas.
+## Tu audio se queda en tu Mac
 
-**Abierto.** Cualquiera puede ver cómo está hecho, usarlo, cambiarlo y compartirlo.
+Matiz **no graba, no guarda y no envía** lo que oyes, y no se conecta a internet. No tiene cuentas, anuncios ni suscripciones. El código está aquí para que cualquiera pueda comprobarlo.
 
-**Privado.** Tu audio nunca sale de tu Mac. Matiz no lo graba, no lo guarda y no se conecta a internet.
+## ¿Matiz u otra app?
+
+Matiz apuesta por lo sencillo: abrir, arrastrar y listo. Si necesitas ecualizador o enviar cada app a una salida distinta, FineTune o SoundSource te servirán más.
+
+| | Matiz | [FineTune](https://github.com/ronitsingh10/FineTune) | [Background Music](https://github.com/kyleneideck/BackgroundMusic) | [SoundSource](https://rogueamoeba.com/soundsource/) |
+| --- | :---: | :---: | :---: | :---: |
+| Precio | Gratis | Gratis | Gratis | 49 USD, con prueba gratis |
+| macOS | 14.4 o posterior | 15 o posterior | 10.13 o posterior | 15 o posterior |
+| Volumen por app | Sí | Sí | Sí | Sí |
+| Refuerzo | Hasta ×2 | Hasta ×4 | Sí | Sí |
+| Ecualizador | No | Sí | – | Sí |
+| Salida distinta para cada app | No | Sí | – | Sí |
+| Oír una consola con capturadora USB | Sí | – | – | – |
+| Código abierto | MIT | GPL v3 | GPL v2 | No |
+
+<sub>Datos de sus páginas oficiales, consultadas el 27 de diciembre de 2026. «–» significa que no lo mencionan.</sub>
 
 ## Preguntas frecuentes
 
@@ -103,13 +126,6 @@ Porque notarizarla requiere una cuenta de desarrollador de Apple, que es de pago
 - Elegir una salida de audio distinta para cada aplicación.
 
 El sonido de las aplicaciones ajustadas sale en estéreo, y algunas pueden aparecer en la lista aunque no se oigan. Todavía no se ha probado en una Mac con Intel.
-</details>
-
-<details>
-<summary><strong>¿Hay otras opciones gratuitas?</strong></summary>
-<br>
-
-Sí, como [FineTune](https://github.com/ronitsingh10/FineTune) y [Background Music](https://github.com/kyleneideck/BackgroundMusic). Matiz apuesta por lo sencillo: abrir, arrastrar y listo.
 </details>
 
 <details>

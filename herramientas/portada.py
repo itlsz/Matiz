@@ -10,22 +10,36 @@ def tono(q):
     x = q * (len(TONOS) - 1); i = min(int(x), len(TONOS) - 2)
     return "#%02x%02x%02x" % tuple(round(a + (b - a) * (x - i)) for a, b in zip(TONOS[i], TONOS[i + 1]))
 
-def portada(nombre, frase, detalle):
-    N, W, H, w, paso = 44, 1200, 460, 15, 25.6
-    barras = [(52 + i * paso, 16 + 330 * ((i + 1) / N) ** 2.1, tono(i / (N - 1))) for i in range(N)]
-    def dibuja(color): return "".join(f'<rect x="{x:.1f}" y="{H-44-h:.1f}" width="{w}" height="{h:.1f}" rx="7.5" fill="{color or c}"/>' for x, h, c in barras)
-    niveles = [100, 88, 95, 74, 90, 66, 82, 97, 78, 92, 70, 86, 100]   # hasta dónde llega el sonido, en %
-    pasos = "".join(f"{100*k/(len(niveles)-1):.1f}%{{clip-path:inset(0 {100-n}% 0 0)}}" for k, n in enumerate(niveles))
-    (DOCS / nombre).write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="Matiz. {frase}">
+CIAN, AZUL, MORADO, ROSA, AMARILLO = "#29e0ff", "#5c9eff", "#cc6bff", "#ff4db8", "#ffcc47"
+LA_M = [(0, 1, CIAN), (.42, .46, AZUL), (.16, .46, AMARILLO), (.42, .46, MORADO), (0, 1, ROSA)]  # inicio, alto y color de cada barra del icono
+SIGNOS = [  # música, juego, navegador, mensajes y videollamada
+    '<path d="M-6 12V-13l17-4V8" fill="none" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-11" cy="12" r="6" fill="#fff"/><circle cx="6" cy="8" r="6" fill="#fff"/>',
+    '<rect x="-19" y="-11" width="38" height="23" rx="11.5" fill="#fff"/><path d="M-10 -4v9M-14.5 .5h9" stroke="#1b1746" stroke-width="3.5" stroke-linecap="round"/><circle cx="8" cy="-2" r="2.7" fill="#1b1746"/><circle cx="12" cy="4" r="2.7" fill="#1b1746"/>',
+    '<circle r="16" fill="none" stroke="#fff" stroke-width="4"/><path d="M-16 0h32M0 -16c-9 9-9 23 0 32c9-9 9-23 0-32" fill="none" stroke="#fff" stroke-width="3.5"/>',
+    '<path d="M-17 -13h34a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4h-20l-9 8v-8h-5a4 4 0 0 1-4-4v-15a4 4 0 0 1 4-4z" fill="#fff"/>',
+    '<rect x="-20" y="-12" width="27" height="24" rx="6" fill="#fff"/><path d="M10 -3l10-7v20l-10-7z" fill="#fff"/>']
+
+def portada(nombre, titulo, detalle, letra=88):
+    """Cinco volúmenes iguales que se ordenan hasta formar la M."""
+    W, H, X, PASO, ANCHO, BASE, ALTO = 1200, 620, 640, 106, 72, 494, 410; g = css = mueve = ""
+    logo = "".join(f'<rect x="{62+i*12.7:.1f}" y="{64+52*(1-a-b):.1f}" width="9.5" height="{52*b:.1f}" rx="4.7" fill="{c}"/>' for i, (a, b, c) in enumerate(LA_M))
+    for i, ((a, b, c), signo) in enumerate(zip(LA_M, SIGNOS)):
+        x = X + i * PASO; fin = f"y:{BASE-ALTO*(a+b):.1f}px;height:{ALTO*b:.1f}px;fill:{c}"; igual = f"y:{BASE-ALTO*.62:.1f}px;height:{ALTO*.62:.1f}px;fill:#8d88c9"
+        css += f"@keyframes b{i}{{0%,14%,100%{{{igual}}}{24+i*3}%,93%{{{fin}}}}}"; mueve += f".b{i}{{animation:b{i} 9s cubic-bezier(.3,1.35,.5,1) infinite}}"
+        g += f'<rect x="{x}" y="{BASE-ALTO}" width="{ANCHO}" height="{ALTO}" rx="{ANCHO/2}" fill="#fff" fill-opacity=".07"/><rect class="b{i}" x="{x}" y="{BASE-ALTO*(a+b):.1f}" width="{ANCHO}" height="{ALTO*b:.1f}" rx="{ANCHO/2}" fill="{c}"/><g transform="translate({x+ANCHO/2} 548)">{signo}</g>'
+    lineas = lambda L, x, y, paso: "".join(f'<tspan x="{x}" y="{y+k*paso}">{l}</tspan>' for k, l in enumerate(L))
+    (DOCS / nombre).write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="Matiz. {" ".join(titulo)}. {" ".join(detalle)}">
 <defs>{FONDO}</defs>
-<style>text{{font-family:{LETRA};fill:#fff}}@media (prefers-reduced-motion:no-preference){{.s{{animation:s 5.2s ease-in-out infinite}}}}@keyframes s{{{pasos}}}</style>
-<rect width="{W}" height="{H}" rx="36" fill="url(#f)"/>
-<g opacity=".13">{dibuja("#fff")}</g>
-<g class="s"><rect width="{W}" height="{H}" fill="none"/>{dibuja(None)}</g>
-<text x="50" y="158" font-size="124" font-weight="800" letter-spacing="-4">Matiz</text>
-<text x="56" y="216" font-size="38" font-weight="600">{frase}</text>
-<text x="56" y="264" font-size="29" fill-opacity=".72" style="fill:#d5d3f5">{detalle}</text>
+<style>text{{font-family:{LETRA};fill:#fff}}{css}@media (prefers-reduced-motion:no-preference){{{mueve}}}</style>
+<rect width="{W}" height="{H}" rx="36" fill="url(#f)"/>{logo}
+<text x="138" y="108" font-size="50" font-weight="800" letter-spacing="-1.5">Matiz</text>
+<text font-size="{letra}" font-weight="800" letter-spacing="-3">{lineas(titulo, 56, 276, 92)}</text>
+<text font-size="36" font-weight="500" style="fill:#d5d3f5">{lineas(detalle, 60, 452, 48)}</text>
+{g}
 </svg>\n''')
+
+def boton(nombre, texto, ancho):
+    (DOCS / nombre).write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" width="{ancho}" height="68" viewBox="0 0 {ancho} 68" role="img" aria-label="{texto}"><rect width="{ancho}" height="68" rx="34" fill="{CIAN}"/><path d="M41 19v22M31 32l10 10 10-10M29 50h24" fill="none" stroke="#14113a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="70" y="43" font-family="{LETRA}" font-size="26" font-weight="800" fill="#14113a">{texto}</text></svg>\n''')
 
 def directo(nombre, tu, tu2, publico, publico2):
     random.seed(7); W, H = 1200, 340; N = 34; filas = []
@@ -45,7 +59,6 @@ def directo(nombre, tu, tu2, publico, publico2):
 {"".join(filas)}
 </svg>\n''')
 
-CIAN, AZUL, MORADO, ROSA, AMARILLO = "#29e0ff", "#5c9eff", "#cc6bff", "#ff4db8", "#ffcc47"
 ESTILO = f"<style>text{{font-family:{LETRA};fill:#fff}}.g{{fill:#d5d3f5;fill-opacity:.78}}</style>"
 
 def rampa(x, y, ancho, alto, vol, color, n=22, mudo=False):
@@ -65,30 +78,16 @@ def usos(nombre, titulo, filas):
     for k, (que, como, a, b) in enumerate(filas):
         y = 14 + k * A
         if k: g += f'<rect x="56" y="{y}" width="1088" height="2" fill="#fff" fill-opacity=".1"/>'
-        g += f'<text x="56" y="{y+74}" font-size="38" font-weight="800">{que}</text><text class="g" x="56" y="{y+116}" font-size="29">{como}</text>'
+        g += f'<text x="56" y="{y+74}" font-size="38" font-weight="800">{que}</text><text class="g" x="56" y="{y+116}" font-size="31">{como}</text>'
         for x, (app, vol, color) in ((640, a), (912, b)):
             g += rampa(x, y + 84, 232, 52, vol, color, mudo=not vol)
             g += f'<text x="{x}" y="{y+124}" font-size="27" font-weight="600">{app}</text>' + (f'<text x="{x+226}" y="{y+124}" font-size="27" font-weight="700" text-anchor="end" style="fill:{color}">{round(vol*100)}</text>' if vol else tacha(x + 211, y + 114))
     (DOCS / nombre).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="{titulo}"><defs>{FONDO}</defs>{ESTILO}<rect width="{W}" height="{H}" rx="36" fill="url(#f)"/>{g}</svg>\n')
 
-NOTA = '<path d="M27 47V20l22-5v26" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><circle cx="22" cy="47" r="7" fill="#fff"/><circle cx="44" cy="41" r="7" fill="#fff"/>'
-CAMARA = '<rect x="12" y="20" width="29" height="25" rx="7" fill="#fff"/><path d="M45 29l10-6v19l-10-6z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>'
-MANDO = '<rect x="9" y="21" width="47" height="25" rx="12.5" fill="#fff"/><path d="M22 28v11M16.500 33.500h11" stroke="#1b1840" stroke-width="4" stroke-linecap="round"/><circle cx="42" cy="30" r="3" fill="#1b1840"/><circle cx="47" cy="37" r="3" fill="#1b1840"/>'
-
-def ventana(nombre, titulo, apps, silencio, notas, desc):
-    W, H, X, Y, L = 1200, 600, 56, 56, 600; g = f'<rect x="{X}" y="{Y}" width="{L}" height="488" rx="30" fill="#0c0b22" fill-opacity=".72" stroke="#fff" stroke-opacity=".16" stroke-width="2"/>'
-    g += f'<text x="{X+32}" y="{Y+62}" font-size="31" font-weight="800">{titulo}</text><circle cx="{X+L-54}" cy="{Y+51}" r="23" fill="#5cebbf"/><path d="M{X+L-54} {Y+38}v12M{X+L-62} {Y+44}a12 12 0 1 0 16 0" fill="none" stroke="#0d1229" stroke-width="4" stroke-linecap="round"/>'
-    for k, (app, vol, color, dibujo) in enumerate(apps):
-        y = Y + 118 + k * 122; mudo = not vol
-        g += f'<g transform="translate({X+32} {y+10}) scale(1.23)"><rect width="65" height="65" rx="16" fill="{"#45436a" if mudo else color}"/>{dibujo}</g>'
-        if mudo: g += tacha(X + 108, y + 86)
-        g += f'<text x="{X+142}" y="{y+26}" font-size="27" font-weight="700">{app}</text><text x="{X+L-32}" y="{y+26}" font-size="{26 if mudo else 32}" font-weight="800" text-anchor="end" style="fill:{"#aaa6d6" if mudo else color}">{silencio if mudo else round(vol*100)}</text>' + rampa(X + 142, y + 92, 430, 54, vol, color, 30, mudo)
-    for y, (a, b), desde in zip((107, 232, 354), notas, (X + L - 22, X + L - 10, X + L - 10)):
-        g += f'<path d="M{desde} {y}H716" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/><circle cx="722" cy="{y}" r="7" fill="#fff"/><text x="752" y="{y+3}" font-size="37" font-weight="800">{a}</text><text class="g" x="752" y="{y+43}" font-size="28">{b}</text>'
-    (DOCS / nombre).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="{desc}"><defs>{FONDO}</defs>{ESTILO}<rect width="{W}" height="{H}" rx="36" fill="url(#f)"/>{g}</svg>\n')
-
-portada("portada.svg", "Cada app, a su volumen.", "Gratis y de código abierto para macOS")
-portada("cover.svg", "Every app at its own volume.", "Free and open source for macOS")
+portada("portada.svg", ["Cada app,", "a su volumen"], ["Baja la música sin bajar", "la llamada. Gratis para Mac."])
+portada("cover.svg", ["Every app at", "its own volume"], ["Turn down the music, not", "the call. Free for Mac."], 78)
+boton("descargar.svg", "Descargar para Mac", 340)
+boton("download.svg", "Download for Mac", 324)
 directo("directo.svg", "Tú", "Spotify en silencio en tu Mac", "Tu público", "La música sigue en el directo")
 directo("live.svg", "You", "Spotify muted on your Mac", "Your audience", "The music stays in the stream")
 usos("usos.svg", "Usos de Matiz", [
@@ -101,7 +100,3 @@ usos("uses.svg", "What Matiz is for", [
     ("Playing with friends", "Hear your team, not just the game", ("Game", .4, AMARILLO), ("Voice chat", 1, ROSA)),
     ("Studying or working", "Soft music and no distractions", ("Music", .35, CIAN), ("Messages", 0, ROSA)),
     ("Watching a movie", "Everything else goes quiet", ("Movie", 1, AZUL), ("Browser", 0, ROSA))])
-ventana("ventana.svg", "Volumen por aplicación", [("Música", .6, CIAN, NOTA), ("Juego", 0, ROSA, MANDO), ("Videollamada", 1, MORADO, CAMARA)], "En silencio",
-    [("Siempre lista", "Se abre al encender la Mac"), ("Arrastra", "Para cambiar el volumen"), ("Haz clic en el icono", "Para silenciar o volver a oír")], "La ventana de Matiz y cómo se usa")
-ventana("window.svg", "Volume by app", [("Music", .6, CIAN, NOTA), ("Game", 0, ROSA, MANDO), ("Video call", 1, MORADO, CAMARA)], "Muted",
-    [("Always ready", "Opens with your Mac"), ("Drag", "To change the volume"), ("Click the icon", "To mute or unmute the app")], "The Matiz window and how to use it")

@@ -1,26 +1,28 @@
-<p align="center"><img src="docs/cover.svg" width="100%" alt="Matiz. Every app at its own volume. Free and open source for macOS"></p>
+<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest"><img src="docs/cover.svg" width="100%" alt="Matiz. Every app at its own volume. Turn down the music, not the call. Free for Mac."></a></p>
 
-<p align="center">
-<a href="https://github.com/itlsz/Matiz/releases/latest"><img src="https://img.shields.io/github/v/release/itlsz/Matiz?style=for-the-badge&label=Download&labelColor=1b1840&color=29b6e0" alt="Download the latest version"></a>
-<img src="https://img.shields.io/badge/macOS-14.4%2B-5c7dff?style=for-the-badge&labelColor=1b1840" alt="macOS 14.4 or later">
-<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-d63f9c?style=for-the-badge&labelColor=1b1840" alt="MIT license"></a>
-</p>
+<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg"><img src="docs/download.svg" height="60" alt="Download for Mac"></a></p>
 
-<p align="center"><a href="README.md">Español</a> | English</p>
+<p align="center">Free and open source. For macOS 14.4 or later.<br><a href="README.md">Español</a> | English</p>
 
-Your Mac has one volume for everything. **Matiz gives each app its own**, right from the menu bar.
+Your Mac has a single volume for everything. Turn down the music and the call goes down too. **Matiz gives each app its own volume**, right from the menu bar.
+
+<img src="docs/demo-en.gif" width="100%" alt="Demo with the Matiz window: it opens from the M in the menu bar, Spotify goes from 100 to 28 while FaceTime stays the same, and one click mutes Safari and another brings it back.">
+
+## Use it in three steps
+
+1. **Click the M** in the menu bar. You’ll see the open apps that can play sound.
+2. **Drag an app’s bar** to turn it up or down. Matiz remembers the volume of each one.
+3. **Click its icon** to mute it. Click again to hear it.
 
 ## A volume for every moment
 
 <img src="docs/uses.svg" width="100%" alt="On a video call, turn down the music and not the voices. Playing with friends, hear your team and not just the game. Studying or working, soft music and no distractions. Watching a movie, everything else goes quiet.">
 
-## This easy
+You can also:
 
-<img src="docs/window.svg" width="100%" alt="The Matiz window. The power button makes it open with your Mac. Drag across the bars to change the volume. Click an app's icon to mute or unmute it.">
-
-Click the **M** in the menu bar to open or close the window. You see the open apps that can play sound, and Matiz remembers the volume of each one.
-
-**Right-click an app** to boost it up to ×2 or reset it to 100%. **Right-click the M** to change the audio output and see the other options.
+- **Boost a quiet app** up to ×2 by right-clicking it.
+- **Change the audio output** by right-clicking the **M**.
+- **Hear your console on your Mac** if it’s connected through a USB capture card.
 
 ## Silence for you, music for your audience
 
@@ -41,20 +43,41 @@ While OBS is open, Spotify always goes through Matiz so its level stays constant
 
 ## Install
 
-1. **[Download Matiz](https://github.com/itlsz/Matiz/releases/latest)**, open `Matiz.dmg` and drag the app to **Applications**.
-2. Open it. macOS blocks it the first time because it isn't notarized by Apple.
-3. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
-4. Click **Allow** when it asks to record system audio. macOS requires that permission to change the volume of other apps.
+1. **[Download Matiz](https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg)**, open `Matiz.dmg` and drag the app to **Applications**.
+2. Open it. The first time you’ll see the warning explained below.
+3. Click **Allow** when it asks to record system audio. macOS requires that permission to change the volume of other apps. Matiz doesn’t record anything.
 
-You need macOS 14.4 or later, on Apple Silicon or Intel. Matiz is in English and Spanish.
+> [!IMPORTANT]
+> **The first time, macOS will say it can’t check Matiz for malicious software.** That’s because Apple hasn’t notarized the app, not because it found a virus. To open it:
+>
+> 1. Click **Done**. Don’t move it to the Trash.
+> 2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
+> 3. Next to Matiz, click **Open Anyway** and enter your Mac’s password.
+>
+> You only do this once per version. If you don’t see the button, try to open Matiz again and look once more.
 
-## Free, open and private
+It runs on Apple Silicon and Intel, although Intel hasn’t been tested yet. It’s in English and Spanish.
 
-**Free.** macOS has no per-app volume, and several of the most complete apps that add it are paid. Matiz costs nothing: no subscriptions, ads or accounts.
+## Your audio stays on your Mac
 
-**Open.** Anyone can see how it's made, use it, change it and share it.
+Matiz **doesn’t record, store or send** what you hear, and it doesn’t connect to the internet. There are no accounts, ads or subscriptions. The code is here so anyone can check.
 
-**Private.** Your audio never leaves your Mac. Matiz doesn't record it, store it or connect to the internet.
+## Matiz or another app?
+
+Matiz keeps it simple: open, drag, done. If you need an equalizer or want to send each app to a different output, FineTune or SoundSource will suit you better.
+
+| | Matiz | [FineTune](https://github.com/ronitsingh10/FineTune) | [Background Music](https://github.com/kyleneideck/BackgroundMusic) | [SoundSource](https://rogueamoeba.com/soundsource/) |
+| --- | :---: | :---: | :---: | :---: |
+| Price | Free | Free | Free | 49 USD, with a free trial |
+| macOS | 14.4 or later | 15 or later | 10.13 or later | 15 or later |
+| Volume per app | Yes | Yes | Yes | Yes |
+| Boost | Up to ×2 | Up to ×4 | Yes | Yes |
+| Equalizer | No | Yes | – | Yes |
+| Different output for each app | No | Yes | – | Yes |
+| Hear a console through a USB capture card | Yes | – | – | – |
+| Open source | MIT | GPL v3 | GPL v2 | No |
+
+<sub>Taken from their official pages on December 27, 2026. “–” means they don’t mention it.</sub>
 
 ## Questions
 
@@ -103,13 +126,6 @@ Notarizing it requires a paid Apple developer account. If you prefer, review the
 - Choose a different audio output for each app.
 
 Adjusted apps play in stereo, and some may appear in the list even when silent. It hasn't been tested on an Intel Mac yet.
-</details>
-
-<details>
-<summary><strong>Are there other free options?</strong></summary>
-<br>
-
-Yes, such as [FineTune](https://github.com/ronitsingh10/FineTune) and [Background Music](https://github.com/kyleneideck/BackgroundMusic). Matiz keeps things simple: open, drag, done.
 </details>
 
 <details>
