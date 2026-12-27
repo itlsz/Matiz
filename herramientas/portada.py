@@ -19,6 +19,11 @@ SIGNOS = [  # música, juego, navegador, mensajes y videollamada
     '<path d="M-17 -13h34a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4h-20l-9 8v-8h-5a4 4 0 0 1-4-4v-15a4 4 0 0 1 4-4z" fill="#fff"/>',
     '<rect x="-20" y="-12" width="27" height="24" rx="6" fill="#fff"/><path d="M10 -3l10-7v20l-10-7z" fill="#fff"/>']
 
+# Ancho de cada texto con la letra de Apple. Sin él, en otros sistemas sale más ancho y se corta.
+ANCHOS = {"Cada app,": 392, "a su volumen": 507, "Every app at": 417, "its own volume": 509, "Baja la música sin bajar": 366, "la llamada. Gratis para Mac.": 437,
+          "Turn down the music, not": 401, "the call. Free for Mac.": 340, "Descargar para Mac": 253, "Download for Mac": 228, "Chat de voz": 145, "Voice chat": 130}
+fijo = lambda texto: f' textLength="{ANCHOS[texto]}" lengthAdjust="spacingAndGlyphs"' if texto in ANCHOS else ""
+
 def portada(nombre, titulo, detalle, letra=88):
     """Cinco volúmenes iguales que se ordenan hasta formar la M."""
     W, H, X, PASO, ANCHO, BASE, ALTO = 1200, 620, 640, 106, 72, 494, 410; g = css = mueve = ""
@@ -27,19 +32,19 @@ def portada(nombre, titulo, detalle, letra=88):
         x = X + i * PASO; fin = f"y:{BASE-ALTO*(a+b):.1f}px;height:{ALTO*b:.1f}px;fill:{c}"; igual = f"y:{BASE-ALTO*.62:.1f}px;height:{ALTO*.62:.1f}px;fill:#8d88c9"
         css += f"@keyframes b{i}{{0%,14%,100%{{{igual}}}{24+i*3}%,93%{{{fin}}}}}"; mueve += f".b{i}{{animation:b{i} 9s cubic-bezier(.3,1.35,.5,1) infinite}}"
         g += f'<rect x="{x}" y="{BASE-ALTO}" width="{ANCHO}" height="{ALTO}" rx="{ANCHO/2}" fill="#fff" fill-opacity=".07"/><rect class="b{i}" x="{x}" y="{BASE-ALTO*(a+b):.1f}" width="{ANCHO}" height="{ALTO*b:.1f}" rx="{ANCHO/2}" fill="{c}"/><g transform="translate({x+ANCHO/2} 548)">{signo}</g>'
-    lineas = lambda L, x, y, paso: "".join(f'<tspan x="{x}" y="{y+k*paso}">{l}</tspan>' for k, l in enumerate(L))
+    lineas = lambda L, x, y, paso, estilo: "".join(f'<text x="{x}" y="{y+k*paso}" {estilo}{fijo(l)}>{l}</text>' for k, l in enumerate(L))
     (DOCS / nombre).write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="Matiz. {" ".join(titulo)}. {" ".join(detalle)}">
 <defs>{FONDO}</defs>
 <style>text{{font-family:{LETRA};fill:#fff}}{css}@media (prefers-reduced-motion:no-preference){{{mueve}}}</style>
 <rect width="{W}" height="{H}" rx="36" fill="url(#f)"/>{logo}
 <text x="138" y="108" font-size="50" font-weight="800" letter-spacing="-1.5">Matiz</text>
-<text font-size="{letra}" font-weight="800" letter-spacing="-3">{lineas(titulo, 56, 276, 92)}</text>
-<text font-size="36" font-weight="500" style="fill:#d5d3f5">{lineas(detalle, 60, 452, 48)}</text>
+{lineas(titulo, 56, 276, 92, f'font-size="{letra}" font-weight="800" letter-spacing="-3"')}
+{lineas(detalle, 60, 452, 48, 'font-size="36" font-weight="500" style="fill:#d5d3f5"')}
 {g}
 </svg>\n''')
 
 def boton(nombre, texto, ancho):
-    (DOCS / nombre).write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" width="{ancho}" height="68" viewBox="0 0 {ancho} 68" role="img" aria-label="{texto}"><rect width="{ancho}" height="68" rx="34" fill="{CIAN}"/><path d="M41 19v22M31 32l10 10 10-10M29 50h24" fill="none" stroke="#14113a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="70" y="43" font-family="{LETRA}" font-size="26" font-weight="800" fill="#14113a">{texto}</text></svg>\n''')
+    (DOCS / nombre).write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" width="{ancho}" height="68" viewBox="0 0 {ancho} 68" role="img" aria-label="{texto}"><rect width="{ancho}" height="68" rx="34" fill="{CIAN}"/><path d="M41 19v22M31 32l10 10 10-10M29 50h24" fill="none" stroke="#14113a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="70" y="43" font-family="{LETRA}" font-size="26" font-weight="800" fill="#14113a"{fijo(texto)}>{texto}</text></svg>\n''')
 
 def directo(nombre, tu, tu2, publico, publico2):
     random.seed(7); W, H = 1200, 340; N = 34; filas = []
@@ -81,7 +86,7 @@ def usos(nombre, titulo, filas):
         g += f'<text x="56" y="{y+74}" font-size="38" font-weight="800">{que}</text><text class="g" x="56" y="{y+116}" font-size="31">{como}</text>'
         for x, (app, vol, color) in ((640, a), (912, b)):
             g += rampa(x, y + 84, 232, 52, vol, color, mudo=not vol)
-            g += f'<text x="{x}" y="{y+124}" font-size="27" font-weight="600">{app}</text>' + (f'<text x="{x+226}" y="{y+124}" font-size="27" font-weight="700" text-anchor="end" style="fill:{color}">{round(vol*100)}</text>' if vol else tacha(x + 211, y + 114))
+            g += f'<text x="{x}" y="{y+124}" font-size="27" font-weight="600"{fijo(app)}>{app}</text>' + (f'<text x="{x+226}" y="{y+124}" font-size="27" font-weight="700" text-anchor="end" style="fill:{color}">{round(vol*100)}</text>' if vol else tacha(x + 211, y + 114))
     (DOCS / nombre).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="{titulo}"><defs>{FONDO}</defs>{ESTILO}<rect width="{W}" height="{H}" rx="36" fill="url(#f)"/>{g}</svg>\n')
 
 portada("portada.svg", ["Cada app,", "a su volumen"], ["Baja la música sin bajar", "la llamada. Gratis para Mac."])
