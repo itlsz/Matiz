@@ -37,5 +37,6 @@ espera(Reglas.sigueLaLlamada(segundosSinMicrofono: 3) && !Reglas.sigueLaLlamada(
 espera(Reglas.clave("vol", "com.spotify.client", .normal) == "vol.com.spotify.client", "se conservan los volúmenes de la versión 1.2")
 espera(Reglas.clave("vol", "a", .llamada) != Reglas.clave("vol", "a", .directo), "cada momento guarda lo suyo")
 espera(Reglas.esAjuste("vol@llamada.a") && Reglas.esAjuste("mudo.a") && !Reglas.esAjuste("volumenDeOtro") && !Reglas.esAjuste("momentos"), "devolver todo al 100 % solo borra ajustes de volumen")
+espera(!Reglas.seBorra("mudo.captura:Elgato") && !Reglas.seBorra("mudo@directo.captura:Elgato") && Reglas.seBorra("vol.captura:Elgato") && Reglas.seBorra("mudo.com.spotify.client"), "devolver todo al 100 % no apaga la consola")
 
 print(fallas == 0 ? "Todo bien." : "\(fallas) comprobaciones fallaron."); exit(fallas == 0 ? 0 : 1)

@@ -21,6 +21,14 @@ func frecuencia(_ o: AudioObjectID) -> Double {
   return AudioObjectGetPropertyData(o, &a, 0, nil, &n, &v) == noErr ? v : 0
 }
 
+/// Los bloques de sonido que entrega macOS, leídos con punteros. `UnsafeMutableAudioBufferListPointer` hace lo mismo,
+/// pero ya compilado usa llamadas genéricas que pueden reservar memoria, y eso no cabe en el hilo de audio.
+@inline(__always) func bloques(_ l: UnsafePointer<AudioBufferList>) -> UnsafeBufferPointer<AudioBuffer> {
+  let antes = MemoryLayout<AudioBufferList>.size - MemoryLayout<AudioBuffer>.size
+  return UnsafeBufferPointer(start: (UnsafeRawPointer(l) + antes).assumingMemoryBound(to: AudioBuffer.self), count: Int(l.pointee.mNumberBuffers))
+}
+@inline(__always) func calla(_ S: UnsafeBufferPointer<AudioBuffer>) { for k in 0..<S.count { if let p = S[k].mData { memset(p, 0, Int(S[k].mDataByteSize)) } } }
+
 // MARK: - Salidas de audio
 /// Nombre interno de los dispositivos que crea Matiz: no son salidas que alguien pueda elegir.
 let prefijoCanal = "io.github.itlsz.matiz."

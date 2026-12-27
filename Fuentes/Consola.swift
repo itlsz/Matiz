@@ -62,8 +62,8 @@ final class CanalCaptura: Canal {
     }
     if e != noErr { error = "entrada \(e)"; return }
     e = AudioDeviceCreateIOProcIDWithBlock(&ioS, sal, nil) { _, _, _, S, _ in
-      let S = UnsafeMutableAudioBufferListPointer(S); for b in S { if let q = b.mData { memset(q, 0, Int(b.mDataByteSize)) } }
-      guard let s = S.first, let q = s.mData?.assumingMemoryBound(to: Float.self) else { return }
+      let S = bloques(S); calla(S); guard S.count > 0 else { return }; let s = S[0]
+      guard let q = s.mData?.assumingMemoryBound(to: Float.self) else { return }
       let c = Int(s.mNumberChannels), otro = c == 1 && S.count > 1 ? S[1].mData?.assumingMemoryBound(to: Float.self) : nil; var a = g[1]; let meta = g[0]
       p.saca(Int(s.mDataByteSize) / (4 * max(c, 1))) { i, l, r in
         a += (meta - a) * 0.002; let l = a > 1 ? Reglas.limita(l * a) : l * a, r = a > 1 ? Reglas.limita(r * a) : r * a

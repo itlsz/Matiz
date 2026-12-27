@@ -46,5 +46,7 @@ enum Reglas {
   static func volumen(normal: Double, propio: Double?, baja: Bool) -> Double { propio ?? (baja ? normal * 0.5 : normal) }
   /// Dónde se guarda cada ajuste. El normal conserva las claves de las versiones anteriores.
   static func clave(_ campo: String, _ id: String, _ m: Momento) -> String { m == .normal ? "\(campo).\(id)" : "\(campo)@\(m.rawValue).\(id)" }
+  /// Lo que borra «Devolver todo al 100 %». Una consola encendida o callada se queda como estaba.
+  static func seBorra(_ clave: String) -> Bool { esAjuste(clave) && !(clave.hasPrefix("mudo") && clave.contains("." + deCaptura)) }
   static func esAjuste(_ clave: String) -> Bool { ["vol", "mudo", "refuerzo"].contains { clave.hasPrefix($0 + ".") || clave.hasPrefix($0 + "@") } }
 }

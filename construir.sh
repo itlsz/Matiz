@@ -6,7 +6,8 @@ set -euo pipefail
 cd "${0:A:h}"
 SAL=construido; APP=$SAL/Matiz.app; TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-for a in arm64 x86_64; do swiftc -O -whole-module-optimization -module-name matiz -target $a-apple-macos14.4 Fuentes/*.swift -o "$TMP/$a"; done
+partes=(); for a in arm64 x86_64; do swiftc -O -whole-module-optimization -module-name matiz -target $a-apple-macos14.4 Fuentes/*.swift -o "$TMP/$a" & partes+=($!); done
+for p in $partes; do wait $p; done   # los dos a la vez; si uno falla, se detiene
 lipo -create "$TMP/arm64" "$TMP/x86_64" -o "$APP/Contents/MacOS/matiz"
 cp Recursos/Info.plist "$APP/Contents/Info.plist"
 cp -R Recursos/es.lproj Recursos/en.lproj "$APP/Contents/Resources/"

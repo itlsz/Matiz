@@ -25,10 +25,10 @@ final class CanalApp: Canal {
     e = AudioHardwareCreateAggregateDevice(conf as CFDictionary, &agr); if e != noErr { error = "salida \(e)"; cierra(); return }
     let g = gan
     e = AudioDeviceCreateIOProcIDWithBlock(&io, agr, nil) { _, ent, _, sal, _ in
-      let E = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: ent)), S = UnsafeMutableAudioBufferListPointer(sal)
-      for b in S { if let p = b.mData { memset(p, 0, Int(b.mDataByteSize)) } }
+      let E = bloques(ent), S = bloques(sal); calla(S)
       // la app viene siempre en la última entrada; las anteriores serían el micrófono de la consola y no se tocan
-      guard let o = E.last, o.mNumberChannels == 2, let op = o.mData?.assumingMemoryBound(to: Float.self), let s = S.first, let sp = s.mData?.assumingMemoryBound(to: Float.self) else { return }
+      guard E.count > 0, S.count > 0 else { return }; let o = E[E.count - 1], s = S[0]
+      guard o.mNumberChannels == 2, let op = o.mData?.assumingMemoryBound(to: Float.self), let sp = s.mData?.assumingMemoryBound(to: Float.self) else { return }
       let c = Int(s.mNumberChannels), n = min(Int(o.mDataByteSize) / 8, Int(s.mDataByteSize) / (4 * max(c, 1))); let otro = c == 1 && S.count > 1 ? S[1].mData?.assumingMemoryBound(to: Float.self) : nil
       var a = g[1], pico: Float = 0; let q = g[0]
       for i in 0..<n {

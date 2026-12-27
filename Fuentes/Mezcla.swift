@@ -18,7 +18,7 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   let conOBS = ["com.spotify.client"]
   var siempre: [String] { NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty ? [] : conOBS }
   /// Apps de llamadas. Los navegadores cuentan también cuando usan el micrófono. OBS no: lo tiene abierto siempre.
-  let deLlamadas: Set<String> = ["com.apple.FaceTime", "us.zoom.xos", "com.microsoft.teams2", "com.microsoft.teams", "com.hnc.Discord", "com.tinyspeck.slackmacgap",
+  let deLlamadas: Set<String> = ["com.apple.FaceTime", "us.zoom.xos", "com.microsoft.teams2", "com.microsoft.teams", "com.hnc.Discord", "com.hnc.DiscordPTB", "com.hnc.DiscordCanary", "com.tinyspeck.slackmacgap",
     "net.whatsapp.WhatsApp", "Cisco-Systems.Spark", "ru.keepcoder.Telegram", "org.whispersystems.signal-desktop"]
   /// Lo que está pasando y el momento que se aplica, que es el normal si los momentos están apagados.
   @Published var detectado = Momento.normal; @Published private(set) var momento = Momento.normal
@@ -26,7 +26,8 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   private var enLlamada = Set<String>(), ultimoMicrofono = Date.distantPast
   let niveles = Niveles(); private var colores: [String: Color] = [:]
   private var canales: [String: Canal] = [:], vistas: [String: Date] = [:], fichas: [String: Origen] = [:], quien: [AudioObjectID: (pid_t, String)] = [:], espera: [String: Int] = [:], webs = navegadores(), consolas = capturas()
-  private var fallos: [String: (veces: Int, hasta: Date)] = [:]
+  private var fallos: [String: (clave: String, error: String, veces: Int, hasta: Date)] = [:]
+  private var recibe: [String: Float] = [:], ultimaCuenta = Date.distantPast
   private var recibio = false   // ya llegó sonido alguna vez: el permiso está dado
   private let D = UserDefaults.standard; private var pidiendo = false
   private func baja(_ b: String) -> Bool { momento == .llamada && b != delSistema && !enLlamada.contains(b) }
@@ -65,7 +66,7 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   func refuerza(_ id: String, _ x: Double) { guarda("refuerzo", id, x); if x > 1 { guarda("mudo", id, false) }; revisa() }
   func restaura(_ id: String) { guarda("vol", id, 1.0); guarda("mudo", id, false); guarda("refuerzo", id, 1.0); revisa() }
   func restauraTodo() {
-    for k in D.dictionaryRepresentation().keys where Reglas.esAjuste(k) { D.removeObject(forKey: k) }
+    for k in D.dictionaryRepresentation().keys where Reglas.seBorra(k) { D.removeObject(forKey: k) }
     revisa()
   }
 
@@ -111,7 +112,8 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
     if momento != aplica { momento = aplica }
 
     let fijas = siempre, dispositivo = salidaActual(), sal = texto(dispositivo, kAudioDevicePropertyDeviceUID) ?? "", hz = Int(frecuencia(dispositivo))
-    if canales.values.contains(where: { $0.gan[2] > 0 }) { recibio = true }
+    if canales.values.contains(where: { $0 is CanalApp && $0.gan[2] > 0 }) { recibio = true }
+    else if recibio, espera.values.contains(where: { $0 >= 5 }), estadoPermiso() == .negado { recibio = false }   // quitaron el permiso con Matiz abierto
     let pide = G.contains { !$0.value.ids.isEmpty && necesita($0.key, fijas) }
     let estado: EstadoPermiso = recibio ? .concedido : pide ? estadoPermiso() : .desconocido
     var fallo = "", ajustes: String?
@@ -125,24 +127,24 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
         if let c = canales[id] { c.gan[0] = q; if let e = c.error { fallo = T("No pude reproducir la consola (\(e)).", "Couldn’t play the console (\(e)).") } }
       } else { canales[id] = nil }   // callada no se abre: así macOS no muestra el aviso de micrófono en uso
     }
+    // el sonido recibido se mira cada 2 segundos, aunque se revise más a menudo
+    let cuenta = Date().timeIntervalSince(ultimaCuenta) > 1.5; if cuenta { ultimaCuenta = Date() }
     for (id, g) in G {
       // abierta pero sin audio, al 100 %, o sin permiso: suena como siempre. Sin permiso, un canal la dejaría muda
       if g.ids.isEmpty || !necesita(id, fijas) || estado == .negado { canales[id] = nil; espera[id] = nil; fallos[id] = nil; continue }
       let ids = g.ids.sorted(), clave = "\(ids)|\(sal)|\(hz)", viejo = canales[id]
-      let toca = viejo?.error != nil && Date() >= (fallos[id]?.hasta ?? .distantPast)
-      if viejo?.clave != clave || toca {
-        let q = ganancia(id), nuevo = CanalApp(clave: clave, ids: ids, ganancia: q, desde: viejo == nil ? q : 0, salida: sal)
-        canales[id] = nuevo
-        if let viejo { releva(viejo, por: nuevo) }
-        if nuevo.error == nil { fallos[id] = nil } else {
-          let n = (fallos[id]?.veces ?? 0) + 1
-          fallos[id] = (veces: n, hasta: Date().addingTimeInterval(Reglas.reintento(fallos: n)))
-        }
+      // un canal que falló se reintenta cada vez más tarde; si algo cambió, enseguida
+      if viejo == nil || viejo?.error != nil || viejo?.clave != clave, fallos[id]?.clave != clave || Date() >= (fallos[id]?.hasta ?? .distantPast) {
+        let q = ganancia(id), sigue = viejo.flatMap { $0.error == nil ? $0 : nil }, nuevo = CanalApp(clave: clave, ids: ids, ganancia: q, desde: sigue == nil ? q : 0, salida: sal)
+        if let e = nuevo.error {   // si el anterior todavía funciona se queda: así una app en silencio no se escapa
+          let n = fallos[id]?.clave == clave ? fallos[id]!.veces + 1 : 1; fallos[id] = (clave, e, n, Date().addingTimeInterval(Reglas.reintento(fallos: n)))
+          if sigue == nil { canales[id] = nuevo }
+        } else { fallos[id] = nil; canales[id] = nuevo; if let sigue { releva(sigue, por: nuevo) } }
       }
+      if let e = fallos[id]?.error { fallo = T("No pude controlar una app (\(e)). Lo intentaré de nuevo.", "Couldn’t control an app (\(e)). I’ll try again.") }
       guard let c = canales[id] else { continue }
       c.gan[0] = ganancia(id)
-      if let e = c.error { fallo = T("No pude controlar una app (\(e)). Lo intentaré de nuevo.", "Couldn’t control an app (\(e)). I’ll try again.") }
-      if g.suena { espera[id] = c.gan[2] == 0 ? (espera[id] ?? 0) + 1 : 0 }
+      if cuenta { recibe[id] = c.gan[2]; c.gan[2] = 0; if g.suena { espera[id] = recibe[id] == 0 ? (espera[id] ?? 0) + 1 : 0 } }
     }
     let conectadas = Set(consolas.map(\.id)); for id in canales.keys where G[id] == nil && !conectadas.contains(id) { canales[id] = nil; espera[id] = nil; fallos[id] = nil }
     let permiso = pide && Reglas.faltaPermiso(estado, recibio: recibio, revisionesEnSilencio: espera.values.max() ?? 0)
@@ -153,6 +155,6 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
     apps = G.filter { g in abiertas.contains(g.key) || vistas[g.key].map { Date().timeIntervalSince($0) < 60 } ?? false }
       .compactMap { id, g in fichas[id].map { Ficha(id: id, nombre: $0.nombre, icono: $0.icono, vol: vol(id), mudo: mudo(id), suena: g.suena, color: color(id, $0.icono), refuerzo: refuerzo(id)) } }
       .sorted { a, b in let x = vistas[a.id] != nil, y = vistas[b.id] != nil; return x != y ? x : a.nombre.localizedStandardCompare(b.nombre) == .orderedAscending }
-    if ent["REGISTRO"] != nil { print(apps.map { "\($0.id) vol=\($0.vol) mudo=\($0.mudo) suena=\($0.suena) canal=\(canales[$0.id] != nil) recibe=\(canales[$0.id]?.gan[2] ?? -1)\((canales[$0.id] as? CanalCaptura)?.puente.map { " cortes=\($0.saltos)" } ?? "")" }.joined(separator: " ; "), aviso); for c in canales.values { c.gan[2] = 0 } }
+    if ent["REGISTRO"] != nil { print(apps.map { "\($0.id) vol=\($0.vol) mudo=\($0.mudo) suena=\($0.suena) canal=\(canales[$0.id] != nil) recibe=\(canales[$0.id] is CanalCaptura ? canales[$0.id]!.gan[2] : recibe[$0.id] ?? -1)\((canales[$0.id] as? CanalCaptura)?.puente.map { " cortes=\($0.saltos)" } ?? "")" }.joined(separator: " ; "), "momento=\(momento.rawValue) detectado=\(detectado.rawValue) permiso=\(estado)", aviso); for c in canales.values where c is CanalCaptura { c.gan[2] = 0 } }
   }
 }

@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 let responsable = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid").map { unsafeBitCast($0, to: (@convention(c) (pid_t) -> pid_t).self) }
 /// Servicios del sistema que suenan en nombre de una app sin decir de cuál.
 let servicios = ["/usr/libexec/avconferenced": "/System/Applications/FaceTime.app"]
-func rutaDe(_ pid: pid_t) -> String? { var b = [CChar](repeating: 0, count: 4096); return pid > 0 && proc_pidpath(pid, &b, 4096) > 0 ? String(cString: b) : nil }
+func rutaDe(_ pid: pid_t) -> String? { var b = [UInt8](repeating: 0, count: 4096); guard pid > 0 else { return nil }; let n = proc_pidpath(pid, &b, 4096); return n > 0 ? String(decoding: b.prefix(Int(n)), as: UTF8.self) : nil }
 struct Origen { let id: String, nombre: String, icono: NSImage }
 /// Lo que suena sin una app detrás: avisos, voces y otros servicios de macOS.
 let delSistema = "sistema"
