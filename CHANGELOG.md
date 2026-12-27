@@ -1,5 +1,16 @@
 # Cambios
 
+## 1.4
+
+**Nuevo**
+
+- Ecualizador para todo el sonido de la Mac: cinco barras que forman la M, seis sonidos listos y el tuyo. Viene apagado.
+- Cada salida de audio recuerda su propio sonido.
+- Salida distinta para cada app: música en los parlantes y la llamada en los audífonos. El icono aparece junto al nombre cuando hay más de una conectada.
+- Con muchas apps, la lista muestra una rayita de color por cada una: haz clic en ella para llegar.
+- Las barras se mueven con lo que suena también en las apps que están al 100 %.
+- «Sin ecualizador», para dejar fuera una app. Las de llamadas vienen así.
+
 ## 1.3
 
 **Nuevo**

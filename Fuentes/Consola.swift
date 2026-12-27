@@ -49,12 +49,12 @@ final class Puente {
 /// Hace sonar una capturadora por la salida de la Mac. OBS la sigue recibiendo igual: solo se escucha una copia.
 final class CanalCaptura: Canal {
   private var ent = AudioObjectID(0), sal = AudioObjectID(0), ioE: AudioDeviceIOProcID?, ioS: AudioDeviceIOProcID?; private(set) var puente: Puente?
-  init(clave: String, captura: AudioObjectID, ganancia: Float, salida: AudioObjectID) {
-    super.init(clave: clave, ganancia: ganancia); ent = captura; sal = salida
-    let hzE = frecuencia(captura), hzS = frecuencia(salida)
+  init(clave: String, captura: AudioObjectID, ganancia: Float, curva: Curva, salida: Salida, hz hzS: Double) {
+    super.init(clave: clave, ganancia: ganancia, curva: curva, salida: salida.uid, hz: hzS); ent = captura; sal = salida.id
+    let hzE = frecuencia(captura)
     for o in [ent, sal] { var a = dir(kAudioDevicePropertyBufferFrameSize), v: UInt32 = 256; AudioObjectSetPropertyData(o, &a, 0, nil, 4, &v) }   // bloques cortos, menos retraso; solo cuenta para Matiz
     guard hzE > 0, hzS > 0 else { error = "hz"; return }
-    let p = Puente(entra: hzE, sale: hzS, bloque: Int(numero(ent, kAudioDevicePropertyBufferFrameSize))), g = gan; puente = p
+    let p = Puente(entra: hzE, sale: hzS, bloque: Int(numero(ent, kAudioDevicePropertyBufferFrameSize))), g = gan, f = filtro; puente = p
     var e = AudioDeviceCreateIOProcIDWithBlock(&ioE, ent, nil) { _, E, _, _, _ in
       let b = E.pointee.mBuffers, c = Int(b.mNumberChannels); guard c > 0, let x = b.mData?.assumingMemoryBound(to: Float.self) else { return }
       var pico: Float = 0; p.mete(Int(b.mDataByteSize) / (4 * c)) { i in let l = x[i * c], r = c > 1 ? x[i * c + 1] : l; pico = max(pico, abs(l), abs(r)); return (l, r) }
@@ -64,12 +64,13 @@ final class CanalCaptura: Canal {
     e = AudioDeviceCreateIOProcIDWithBlock(&ioS, sal, nil) { _, _, _, S, _ in
       let S = bloques(S); calla(S); guard S.count > 0 else { return }; let s = S[0]
       guard let q = s.mData?.assumingMemoryBound(to: Float.self) else { return }
-      let c = Int(s.mNumberChannels), otro = c == 1 && S.count > 1 ? S[1].mData?.assumingMemoryBound(to: Float.self) : nil; var a = g[1]; let meta = g[0]
+      let c = Int(s.mNumberChannels), otro = c == 1 && S.count > 1 ? S[1].mData?.assumingMemoryBound(to: Float.self) : nil; var a = g[1]; let meta = g[0]; f.empieza(); let filtra = f.activo
       p.saca(Int(s.mDataByteSize) / (4 * max(c, 1))) { i, l, r in
-        a += (meta - a) * 0.002; let l = a > 1 ? Reglas.limita(l * a) : l * a, r = a > 1 ? Reglas.limita(r * a) : r * a
+        if i & 15 == 0 { f.acerca() }
+        a += (meta - a) * 0.002; let t = f.pasa(l, r), frena = filtra || a > 1, l = frena ? Reglas.limita(t.0 * a) : t.0 * a, r = frena ? Reglas.limita(t.1 * a) : t.1 * a
         if c >= 2 { q[i * c] = l; q[i * c + 1] = r } else if let x = otro { q[i] = l; x[i] = r } else { q[i] = (l + r) * 0.5 }
       }
-      g[1] = a; g[4] = 1
+      f.acaba(); g[1] = a; g[4] = 1
     }
     if e != noErr { error = "salida \(e)"; return }
     e = AudioDeviceStart(ent, ioE); if e == noErr { e = AudioDeviceStart(sal, ioS) }; if e != noErr { error = "inicio \(e)" }

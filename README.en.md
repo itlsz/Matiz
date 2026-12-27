@@ -20,9 +20,18 @@ Your Mac has a single volume for everything. Turn down the music and the call go
 
 You can also:
 
+- **Send each app to a different output** with the icon next to its name: music on the speakers and the call on your headphones. It shows up when more than one output is connected.
 - **Boost a quiet app** up to ×2 by right-clicking it.
 - **Change the audio output** by right-clicking the **M**.
 - **Hear your console on your Mac** if it’s connected through a USB capture card.
+
+## An equalizer that makes sense
+
+<p align="center"><img src="docs/equalizer.png" width="340" alt="The equalizer open in the Matiz window: five colored bars named Bass, Body, Vocals, Clarity and Treble, with the Music sound selected."></p>
+
+Five bars form the M: bass, body, vocals, clarity and treble. Pick a ready-made sound or **move them to your taste**. It works for the whole Mac and each output remembers its own, so your headphones and speakers can sound different.
+
+It’s off by default. Calling apps are left out, so voices stay clear.
 
 ## Silence for you, music for your audience
 
@@ -64,7 +73,7 @@ Matiz **doesn’t record, store or send** what you hear, and it doesn’t connec
 
 ## Matiz or another app?
 
-Matiz keeps it simple: open, drag, done. If you need an equalizer or want to send each app to a different output, FineTune or SoundSource will suit you better.
+Matiz keeps it simple: open, drag, done. If you need effects, a more detailed equalizer or corrections for your headphone model, FineTune or SoundSource will suit you better.
 
 | | Matiz | [FineTune](https://github.com/ronitsingh10/FineTune) | [Background Music](https://github.com/kyleneideck/BackgroundMusic) | [SoundSource](https://rogueamoeba.com/soundsource/) |
 | --- | :---: | :---: | :---: | :---: |
@@ -72,8 +81,8 @@ Matiz keeps it simple: open, drag, done. If you need an equalizer or want to sen
 | macOS | 14.4 or later | 15 or later | 10.13 or later | 15 or later |
 | Volume per app | Yes | Yes | Yes | Yes |
 | Boost | Up to ×2 | Up to ×4 | Yes | Yes |
-| Equalizer | No | Yes | – | Yes |
-| Different output for each app | No | Yes | – | Yes |
+| Equalizer | 5 bars | 10 bands | – | 10 bands |
+| Different output for each app | Yes | Yes | – | Yes |
 | Hear a console through a USB capture card | Yes | – | – | – |
 | Open source | MIT | GPL v3 | GPL v2 | No |
 
@@ -123,7 +132,7 @@ Notarizing it requires a paid Apple developer account. If you prefer, review the
 <br>
 
 - Adjust each browser tab separately.
-- Choose a different audio output for each app.
+- Send one app to two outputs at once.
 
 Adjusted apps play in stereo, and some may appear in the list even when silent. It hasn't been tested on an Intel Mac yet.
 </details>

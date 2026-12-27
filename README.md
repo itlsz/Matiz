@@ -20,9 +20,18 @@ Tu Mac tiene un solo volumen para todo. Si bajas la música, también bajas la l
 
 También puedes:
 
+- **Mandar cada app a una salida distinta**, con el icono junto a su nombre: música en los parlantes y la llamada en los audífonos. Aparece cuando hay más de una salida conectada.
 - **Reforzar una app que suena bajito** hasta ×2, con clic derecho en ella.
 - **Cambiar la salida de audio**, con clic derecho en la **M**.
 - **Oír tu consola en la Mac**, si la tienes conectada con una capturadora USB.
+
+## Un ecualizador que se entiende
+
+<p align="center"><img src="docs/ecualizador.png" width="340" alt="El ecualizador abierto en la ventana de Matiz: cinco barras de colores llamadas Graves, Cuerpo, Voces, Claridad y Brillo, con el sonido Música elegido."></p>
+
+Cinco barras forman la M: graves, cuerpo, voces, claridad y brillo. Elige un sonido listo o **muévelas a tu gusto**. Funciona para toda la Mac y cada salida recuerda el suyo, así que tus audífonos y tus parlantes pueden sonar distinto.
+
+Viene apagado. Las apps de llamadas quedan fuera, para no estropear la voz.
 
 ## Tú en silencio, tu público con música
 
@@ -64,7 +73,7 @@ Matiz **no graba, no guarda y no envía** lo que oyes, y no se conecta a interne
 
 ## ¿Matiz u otra app?
 
-Matiz apuesta por lo sencillo: abrir, arrastrar y listo. Si necesitas ecualizador o enviar cada app a una salida distinta, FineTune o SoundSource te servirán más.
+Matiz apuesta por lo sencillo: abrir, arrastrar y listo. Si necesitas efectos, un ecualizador más detallado o correcciones para tu modelo de audífonos, FineTune o SoundSource te servirán más.
 
 | | Matiz | [FineTune](https://github.com/ronitsingh10/FineTune) | [Background Music](https://github.com/kyleneideck/BackgroundMusic) | [SoundSource](https://rogueamoeba.com/soundsource/) |
 | --- | :---: | :---: | :---: | :---: |
@@ -72,8 +81,8 @@ Matiz apuesta por lo sencillo: abrir, arrastrar y listo. Si necesitas ecualizado
 | macOS | 14.4 o posterior | 15 o posterior | 10.13 o posterior | 15 o posterior |
 | Volumen por app | Sí | Sí | Sí | Sí |
 | Refuerzo | Hasta ×2 | Hasta ×4 | Sí | Sí |
-| Ecualizador | No | Sí | – | Sí |
-| Salida distinta para cada app | No | Sí | – | Sí |
+| Ecualizador | 5 barras | 10 bandas | – | 10 bandas |
+| Salida distinta para cada app | Sí | Sí | – | Sí |
 | Oír una consola con capturadora USB | Sí | – | – | – |
 | Código abierto | MIT | GPL v3 | GPL v2 | No |
 
@@ -123,7 +132,7 @@ Porque notarizarla requiere una cuenta de desarrollador de Apple, que es de pago
 <br>
 
 - Ajustar cada pestaña del navegador por separado.
-- Elegir una salida de audio distinta para cada aplicación.
+- Enviar una aplicación a dos salidas a la vez.
 
 El sonido de las aplicaciones ajustadas sale en estéreo, y algunas pueden aparecer en la lista aunque no se oigan. Todavía no se ha probado en una Mac con Intel.
 </details>
@@ -151,7 +160,7 @@ La app queda en `construido/Matiz.app`. Con `./construir.sh dmg` creas también 
 <summary><strong>Cómo funciona por dentro</strong></summary>
 <br>
 
-Matiz usa los *process taps* de Core Audio. Al ajustar una aplicación, macOS le entrega su sonido a Matiz, que lo devuelve a la salida con el volumen elegido. Las que están al 100 no se intervienen, salvo Spotify cuando OBS está abierto.
+Matiz usa los *process taps* de Core Audio. Al ajustar una aplicación, macOS le entrega su sonido a Matiz, que lo devuelve a la salida con el volumen elegido. Las que están al 100 no se intervienen, salvo con el ecualizador encendido, si tienen su propia salida o Spotify cuando OBS está abierto.
 
 - [`Fuentes`](Fuentes): la aplicación. [`Canal.swift`](Fuentes/Canal.swift) mueve el sonido y [`Mezcla.swift`](Fuentes/Mezcla.swift) decide qué hacer con cada app.
 - [`Pruebas`](Pruebas): comprueban las reglas con `./probar.sh`.

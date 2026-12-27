@@ -8,8 +8,8 @@ MainActor.assumeIsolated {
   m.apps = [ficha("FaceTime", "/System/Applications/FaceTime.app", 1), ficha("Safari", "/System/Cryptexes/App/System/Applications/Safari.app", 0.8), ficha("Spotify", "/Applications/Spotify.app", 1)]
   let v = NSHostingView(rootView: Panel(m: m).background(LinearGradient(colors: [Color(red: 0.15, green: 0.13, blue: 0.34), Color(red: 0.06, green: 0.06, blue: 0.16)], startPoint: .top, endPoint: .bottom))), t = v.fittingSize
   let ven = NSWindow(contentRect: NSRect(origin: .zero, size: t), styleMask: .borderless, backing: .buffered, defer: false); ven.appearance = NSAppearance(named: .darkAqua); ven.contentView = v
-  let W = 760.0, H = 372.0, k = 1.5, px = W - t.width - 34, arriba = 44.0, n = Double(m.apps.count), alto = (t.height - 36 - 26 - 18 * n) / n
-  func fila(_ i: Int) -> Double { arriba + 18 + 26 + Double(i + 1) * (18 + alto) }   // borde de abajo de la fila, desde arriba
+  let W = 760.0, H = 426.0, k = 1.5, px = W - t.width - 34, arriba = 44.0, n = Double(m.apps.count), cabeza = 26.0 + 18 + 42, alto = (t.height - 36 - cabeza - 18 * n) / n   // título y ecualizador cerrado
+  func fila(_ i: Int) -> Double { arriba + 18 + cabeza + Double(i + 1) * (18 + alto) }   // borde de abajo de la fila, desde arriba
   func barra(_ i: Int, _ q: Double) -> CGPoint { CGPoint(x: px + 76 + 246 * q, y: fila(i) - 14) }; func icono(_ i: Int) -> CGPoint { CGPoint(x: px + 41, y: fila(i) - 22) }
   let eme = CGPoint(x: px + t.width / 2, y: 16)
   let ruta: [(Double, CGPoint)] = [(0, CGPoint(x: 300, y: 320)), (0.9, eme), (1.7, eme), (2.4, barra(2, 0.97)), (2.7, barra(2, 0.97)), (4.3, barra(2, 0.28)), (5.0, barra(2, 0.28)), (5.7, icono(1)), (7.4, icono(1)), (7.9, icono(1)), (9.4, icono(1)), (10.5, CGPoint(x: 300, y: 320))]
@@ -36,8 +36,8 @@ MainActor.assumeIsolated {
     let hora = NSAttributedString(string: "9:41", attributes: [.font: NSFont.systemFont(ofSize: 14, weight: .medium), .foregroundColor: NSColor.white]); hora.draw(at: NSPoint(x: W - 48, y: H - 25))
     if abierta { NSGraphicsContext.saveGraphicsState(); let caja = NSRect(x: px, y: H - arriba - t.height, width: t.width, height: t.height), f = NSBezierPath(roundedRect: caja, xRadius: 20, yRadius: 20); f.addClip(); r.draw(in: caja); NSGraphicsContext.restoreGraphicsState() }
     let x = textos.last { s >= $0.0 }!; let q = NSMutableParagraphStyle(); q.lineHeightMultiple = 0.92
-    NSAttributedString(string: x.1, attributes: [.font: letra(47, .heavy), .foregroundColor: NSColor.white, .kern: -1.4, .paragraphStyle: q]).draw(in: NSRect(x: 34, y: H - 232, width: px - 44, height: 130))
-    NSAttributedString(string: x.2, attributes: [.font: letra(21, .medium), .foregroundColor: NSColor(red: 0.88, green: 0.87, blue: 1, alpha: 1)]).draw(in: NSRect(x: 36, y: H - 296, width: px - 50, height: 60))
+    NSAttributedString(string: x.1, attributes: [.font: letra(47, .heavy), .foregroundColor: NSColor.white, .kern: -1.4, .paragraphStyle: q]).draw(in: NSRect(x: 34, y: H - 252, width: px - 44, height: 130))
+    NSAttributedString(string: x.2, attributes: [.font: letra(21, .medium), .foregroundColor: NSColor(red: 0.88, green: 0.87, blue: 1, alpha: 1)]).draw(in: NSRect(x: 36, y: H - 316, width: px - 50, height: 60))
     for z in clics where s >= z && s < z + 0.3 { let a = (s - z) / 0.3, R = 8 + 18 * a; NSColor.white.withAlphaComponent(0.75 * (1 - a)).setStroke(); let o = NSBezierPath(ovalIn: NSRect(x: p.x - R, y: H - p.y - R, width: 2 * R, height: 2 * R)); o.lineWidth = 3; o.stroke() }
     let f = NSBezierPath(); for (j, d) in [(0.0, 0.0), (0, 21), (5, 16.5), (8.4, 24.4), (12, 22.8), (8.7, 15.2), (15.4, 15.2)].enumerated() { let u = NSPoint(x: p.x + d.0, y: H - p.y - d.1); j == 0 ? f.move(to: u) : f.line(to: u) }; f.close(); f.lineJoinStyle = .round; f.lineWidth = 3; NSColor.white.setStroke(); f.stroke(); NSColor.black.setFill(); f.fill()
     g.shouldAntialias = false; let e = NSBezierPath(rect: NSRect(x: 0, y: 0, width: W, height: H)); e.appendRoundedRect(NSRect(x: 0, y: 0, width: W, height: H), xRadius: 23, yRadius: 23); e.windingRule = .evenOdd; NSColor(deviceRed: 0, green: 1, blue: 0, alpha: 1).setFill(); e.fill()   // Esquinas en verde: demo.sh las vuelve transparentes

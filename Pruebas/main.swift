@@ -33,4 +33,58 @@ espera(Reglas.esAjuste("vol.a") && Reglas.esAjuste("mudo.a") && !Reglas.esAjuste
 espera(!Reglas.seBorra("mudo.captura:Elgato") && Reglas.seBorra("vol.captura:Elgato") && Reglas.seBorra("mudo.com.spotify.client"), "devolver todo al 100 % no apaga la consola")
 espera(Reglas.descansa(callada: 90, sinTocar: 90) && !Reglas.descansa(callada: 5, sinTocar: 900) && !Reglas.descansa(callada: 900, sinTocar: 5), "un canal solo descansa si la app calla y nadie usa la Mac")
 
+// Ecualizador y salida de cada app
+espera(Reglas.necesitaCanal(vol: 1, refuerzo: 1, mudo: false, fija: false, tono: true) && Reglas.necesitaCanal(vol: 1, refuerzo: 1, mudo: false, fija: false, otraSalida: true), "el ecualizador y otra salida necesitan canal")
+espera(Reglas.descansa(callada: 90, sinTocar: 0, soloTono: true) && !Reglas.descansa(callada: 5, sinTocar: 900, soloTono: true), "un canal que solo ecualiza descansa al minuto de silencio")
+espera(Reglas.enLlamada(desdeMicrofono: 3) && !Reglas.enLlamada(desdeMicrofono: 30) && !Reglas.enLlamada(desdeMicrofono: nil), "un navegador con el micrófono abierto cuenta como llamada")
+espera(!Reglas.seBorra("tono.a") && !Reglas.seBorra("salida.a") && !Reglas.seBorra("sintono.a"), "devolver todo al 100 % no toca el ecualizador ni las salidas")
+
+espera(Tono.curva(Tono.normal, hz: 48000) == .plana, "en Normal el sonido pasa intacto")
+let formas = Tono.sonidos.map(\.barras) + [[6, 6, 6, 6, 6], [12, 12, 12, 12, 12], [-12, -12, -12, -12, -12], [6, -6, 6, -6, 6], [0, 0, 12, 0, 0]]
+var fiel = true, tope = true, firme = true
+for hz in [44100.0, 48000, 96000, 192000] {
+  for b in formas {
+    let c = Tono.curva(b, hz: hz), baja = 20 * log10(c.previa)
+    for i in 0..<5 where abs(Tono.sube(c.k, en: Tono.centros[i], hz: hz) - b[i]) > 0.1 { fiel = false }
+    for i in 0...300 where Tono.sube(c.k, en: 20 * pow(1000, Double(i) / 300), hz: hz) + baja > 0.05 { tope = false }
+    for i in 0..<5 where abs(c.k[i * 5 + 4]) >= 1 || abs(c.k[i * 5 + 3]) >= 1 + c.k[i * 5 + 4] { firme = false }
+  }
+}
+espera(fiel, "el sonido coincide con las barras, con menos de 0,1 dB de diferencia")
+espera(tope, "ninguna frecuencia sale más fuerte de lo que entró")
+espera(firme, "los filtros son estables")
+let baja = Tono.curva([12, 12, 12, 12, 12], hz: 16000)
+espera(baja.k.allSatisfy(\.isFinite) && Array(baja.k[20...]) == [1, 0, 0, 0, 0] && Tono.curva([1, 2, 3, 4, 5], hz: 0) == .plana, "con unos audífonos en modo llamada solo actúan las barras posibles")
+
+let musica = Sonido()
+espera(musica.pasa(1).nombre == "voz" && musica.pasa(-1).nombre == "normal" && musica.pasa(-2).nombre == "graves", "las flechas dan la vuelta a los sonidos")
+let mio = musica.mueve(0, a: 9)
+espera(mio.nombre == Sonido.propio && mio.barras == [9, 2, -1, 1, 3.5], "mover una barra parte del sonido actual")
+espera(mio.pasa(1).pasa(-1) == mio && mio.mueve(0, a: 99).barras[0] == 12 && mio.mueve(0, a: 0.2).barras[0] == 0, "tu sonido se conserva, no pasa de 12 y se pega al cero")
+espera(Sonido(guardado: mio.guardado) == mio && Sonido(guardado: ["sonido": "otro"]) == nil && Sonido(guardado: ["sonido": "propio", "barras": [1.0]]) == nil && Sonido(guardado: 3) == nil, "se guarda y se lee; lo que no se entiende se ignora")
+
+/// Pasa una nota por el filtro y mide cuánto cambia, en decibelios. `mitad` se ejecuta a medio camino.
+func mide(_ f: Filtro, _ hz: Double, _ nota: Double, _ mitad: () -> Void = {}) -> (cambio: Double, salto: Double) {
+  var e = 0.0, s = 0.0, salto = 0.0, antes = 0.0; let bloque = 512, N = 188
+  for b in 0..<N {
+    if b == N / 2 { mitad() }
+    f.empieza()
+    for i in 0..<bloque {
+      if i & 15 == 0 { f.acerca() }
+      let x = 0.25 * sin(2 * .pi * nota * Double(b * bloque + i) / hz), y = Double(f.pasa(Float(x), Float(x)).0)
+      if b > N * 3 / 4 { e += x * x; s += y * y }; salto = max(salto, abs(y - antes)); antes = y
+    }
+    f.acaba()
+  }
+  return (10 * log10(s / e), salto)
+}
+let graves = Tono.curva([8.5, 3.5, 0, 0, 0], hz: 48000), esperado = Tono.sube(graves.k, en: 70, hz: 48000) + 20 * log10(graves.previa)
+espera(abs(mide(Filtro(graves), 48000, 70).cambio - esperado) < 0.1, "el filtro hace lo que dice la curva")
+let quieto = Filtro(.plana); quieto.empieza(); let par = quieto.pasa(0.123, -0.9)
+espera(!quieto.activo && par.0 == 0.123 && par.1 == -0.9, "sin ecualizador, cada muestra sale idéntica")
+let vivo = Filtro(.plana), r = mide(vivo, 48000, 70) { vivo.pon(graves) }
+espera(abs(r.cambio - esperado) < 0.1 && r.salto < 0.01, "al cambiar de sonido llega a la curva nueva sin un salto")
+vivo.empieza(); _ = vivo.pasa(.nan, .infinity); vivo.acaba(); vivo.empieza(); for _ in 0..<64 { _ = vivo.pasa(0, 0) }; let tras = vivo.pasa(0.1, 0.1)
+espera(tras.0.isFinite && tras.1.isFinite, "un dato roto no deja el filtro mudo")
+
 print(fallas == 0 ? "Todo bien." : "\(fallas) comprobaciones fallaron."); exit(fallas == 0 ? 0 : 1)

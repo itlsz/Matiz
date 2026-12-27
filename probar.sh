@@ -3,5 +3,5 @@
 set -euo pipefail
 cd "${0:A:h}"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-swiftc Fuentes/Reglas.swift Pruebas/main.swift -o "$TMP/pruebas"
+swiftc -O Fuentes/Reglas.swift Fuentes/Ecualizador.swift Pruebas/main.swift -o "$TMP/pruebas"
 "$TMP/pruebas"

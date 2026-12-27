@@ -1,5 +1,5 @@
 #!/bin/bash
-# Crea docs/demo.gif (español) y docs/demo-en.gif (inglés). Necesita ffmpeg y las apps de la muestra instaladas.
+# Crea docs/demo.gif y docs/ecualizador.png (español), y docs/demo-en.gif y docs/equalizer.png (inglés). Necesita ffmpeg y las apps de la muestra instaladas.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
@@ -16,4 +16,7 @@ verde = min(range(n), key=lambda i: p[i][0]**2 + (255-p[i][1])**2 + p[i][2]**2);
 d[g+3] = d[g+3] & 0xe2 | 5; d[g+6] = verde; open(sys.argv[2], "wb").write(d)
 FIN
 }
-crea es demo.gif & a=$!; crea en demo-en.gif & b=$!; wait $a; wait $b
+foto() { IDIOMA=$1 TONO=1 FOTO="$PWD/docs/$2" "$t/matiz"; }
+swiftc -target "$(uname -m)-apple-macos14.4" -module-name matiz -o "$t/matiz" Fuentes/*.swift & c=$!
+crea es demo.gif & a=$!; crea en demo-en.gif & b=$!; wait $a; wait $b; wait $c
+foto es ecualizador.png & a=$!; foto en equalizer.png & b=$!; wait $a; wait $b

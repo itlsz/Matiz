@@ -39,8 +39,20 @@ struct Rampa: View {
 }
 /// «×1,5» o «×1.5», según el idioma.
 func etiqueta(_ x: Double) -> String { "×" + (x == x.rounded() ? String(Int(x)) : String(x).replacingOccurrences(of: ".", with: T(",", "."))) }
+/// Por dónde suena una app: la salida de la Mac o un aparato conectado.
+struct OpcionesSalida: View {
+  let f: Ficha; let m: Mezcla
+  var body: some View {
+    Picker(T("Salida de audio", "Audio output"), selection: Binding(get: { f.salida ?? "" }, set: { m.manda(f.id, a: $0.isEmpty ? nil : $0) })) {
+      Text(T("La misma de la Mac", "Same as the Mac")).tag("")
+      ForEach(m.aparatos, id: \.uid) { Text($0.nombre).tag($0.uid) }
+      if let s = f.salida, !m.aparatos.contains(where: { $0.uid == s }) { Text(m.nombre(salida: s)).tag(s) }
+    }
+  }
+}
 struct Fila: View {
   let f: Ficha; let m: Mezcla
+  private var simbolo: String { f.salida == nil ? m.simboloMac : m.aparatos.first { $0.uid == f.salida }?.simbolo ?? "hifispeaker.fill" }
   var body: some View {
     HStack(alignment: .bottom, spacing: 12) {
       Button { m.silencia(f.id) } label: {
@@ -49,7 +61,15 @@ struct Fila: View {
       }.buttonStyle(.plain).help(f.mudo ? T("Volver a oír \(f.nombre)", "Unmute \(f.nombre)") : T("Silenciar \(f.nombre) en esta Mac", "Mute \(f.nombre) on this Mac")).accessibilityLabel(f.mudo ? T("Volver a oír \(f.nombre)", "Unmute \(f.nombre)") : T("Silenciar \(f.nombre)", "Mute \(f.nombre)"))
       VStack(alignment: .leading, spacing: 5) {
         HStack(alignment: .firstTextBaseline) {
-          Text(f.nombre).font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(1); Spacer()
+          Text(f.nombre).font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(1).layoutPriority(1)
+          if m.variasSalidas || f.salida != nil {
+            Menu { OpcionesSalida(f: f, m: m).pickerStyle(.inline).labelsHidden() } label: {
+              HStack(spacing: 4) { Image(systemName: simbolo); if let s = f.salida { Text(m.nombre(salida: s)).lineLimit(1).truncationMode(.middle) } }
+                .font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(f.salida == nil ? 0.5 : 0.8)).padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(.white.opacity(0.1))).contentShape(Capsule())
+            }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+              .help(T("Elegir por dónde suena \(f.nombre)", "Choose where \(f.nombre) plays")).accessibilityLabel(T("Salida de \(f.nombre)", "\(f.nombre) output")).accessibilityValue(f.salida.map(m.nombre) ?? T("La misma de la Mac", "Same as the Mac"))
+          }
+          Spacer(minLength: 4)
           if f.refuerzo > 1 && !f.mudo { Text(etiqueta(f.refuerzo)).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.orange).accessibilityLabel(T("Reforzada \(etiqueta(f.refuerzo))", "Boosted \(etiqueta(f.refuerzo))")) }
           Text(f.mudo ? T("En silencio", "Muted") : "\(Int((f.vol * 100).rounded()))").font(.system(size: f.mudo ? 12 : 17, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(f.mudo ? Color.white.opacity(0.6) : f.color)
         }
@@ -61,6 +81,8 @@ struct Fila: View {
       Picker(T("Reforzar el volumen", "Boost volume"), selection: Binding(get: { f.refuerzo }, set: { m.refuerza(f.id, $0) })) {
         ForEach(Reglas.refuerzos, id: \.self) { x in Text(x == 1 ? T("Normal", "Normal") : etiqueta(x)).tag(x) }
       }
+      if m.aparatos.count > 1 || f.salida != nil { OpcionesSalida(f: f, m: m) }
+      if m.tonoEncendido { Toggle(T("Sin ecualizador", "No equalizer"), isOn: Binding(get: { f.sinTono }, set: { m.quitaTono(f.id, $0) })) }
       Divider()
       Button(T("Devolver al 100 %", "Reset to 100%")) { m.restaura(f.id) }
     }
@@ -77,9 +99,10 @@ struct Panel: View {
           Image(systemName: "power").font(.system(size: 12, weight: .heavy)).foregroundStyle(m.inicio ? Color(red: 0.05, green: 0.07, blue: 0.16) : .white.opacity(0.65)).frame(width: 26, height: 26).background(Circle().fill(m.inicio ? Color(red: 0.36, green: 0.92, blue: 0.75) : .white.opacity(0.12)))
         }.buttonStyle(.plain).help(m.inicio ? T("Se abre al encender la Mac. Clic para quitarlo", "Opens at login. Click to turn off") : T("No se abre al encender la Mac. Clic para activarlo", "Doesn’t open at login. Click to turn on")).accessibilityLabel(T("Abrir al encender la Mac", "Open at login")).accessibilityValue(m.inicio ? T("Activado", "On") : T("Desactivado", "Off"))
       }
+      VistaTono(m: m)
       if m.apps.isEmpty { Text(T("No hay ninguna app con sonido abierta.", "No apps with sound are open.")).foregroundStyle(.white.opacity(0.65)).font(.system(size: 13, design: .rounded)) }
       // con muchas apps la lista se desplaza en vez de salirse de la pantalla
-      if m.apps.count > 8 { ScrollView { lista }.frame(height: 560) } else { lista }
+      let caben = m.tonoAbierto ? 5 : 7; if m.apps.count > caben { ListaLarga(m: m, alto: Double(caben) * 77 + 14) } else { lista }   // 77 por app; los 14 dejan asomar la siguiente
       if !m.aviso.isEmpty { VStack(alignment: .leading, spacing: 8) {
         Text(m.aviso).font(.system(size: 12, design: .rounded)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
         if let p = m.faltaPermiso { Button(T("Abrir Ajustes", "Open Settings")) { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(p)")!) }.controlSize(.small) }

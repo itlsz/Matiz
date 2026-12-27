@@ -32,7 +32,20 @@ func frecuencia(_ o: AudioObjectID) -> Double {
 // MARK: - Salidas de audio
 /// Nombre interno de los dispositivos que crea Matiz: no son salidas que alguien pueda elegir.
 let prefijoCanal = "io.github.itlsz.matiz."
-struct Salida { let id: AudioObjectID, nombre: String }
+struct Salida: Equatable {
+  let id: AudioObjectID, uid: String, nombre: String; var simbolo = "hifispeaker.fill", virtual = false   // virtual: un cable por software, no un aparato
+  init(id: AudioObjectID, uid: String, nombre: String) {
+    self.id = id; self.uid = uid; self.nombre = nombre; if id == 0 { return }
+    var a = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDataSource, mScope: kAudioObjectPropertyScopeOutput, mElement: kAudioObjectPropertyElementMain), fuente: UInt32 = 0, n = UInt32(4)
+    if AudioObjectGetPropertyData(id, &a, 0, nil, &n, &fuente) == noErr, fuente == 0x6864_706e { simbolo = "headphones" }   // «hdpn»: el conector de audífonos
+    switch numero(id, kAudioDevicePropertyTransportType) {
+    case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: simbolo = "headphones"
+    case kAudioDeviceTransportTypeHDMI, kAudioDeviceTransportTypeDisplayPort: simbolo = "display"
+    case kAudioDeviceTransportTypeVirtual, kAudioDeviceTransportTypeAggregate: virtual = true
+    default: break
+    }
+  }
+}
 func salidaActual() -> AudioObjectID { AudioObjectID(numero(sistema, kAudioHardwarePropertyDefaultOutputDevice)) }
 func salidas() -> [Salida] {
   var a = dir(kAudioHardwarePropertyDevices), n: UInt32 = 0
@@ -44,7 +57,7 @@ func salidas() -> [Salida] {
     var puede: UInt32 = 0, t = UInt32(4)
     guard AudioObjectGetPropertyData(o, &p, 0, nil, &t, &puede) == noErr, puede != 0 else { return nil }
     guard let uid = texto(o, kAudioDevicePropertyDeviceUID), !uid.hasPrefix(prefijoCanal), let nombre = texto(o, kAudioObjectPropertyName) else { return nil }
-    return Salida(id: o, nombre: nombre)
+    return Salida(id: o, uid: uid, nombre: nombre)
   }
 }
 @discardableResult func elige(salida: AudioObjectID) -> Bool {

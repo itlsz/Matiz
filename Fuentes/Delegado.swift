@@ -57,7 +57,7 @@ final class Ventana: NSPanel { override var canBecomeKey: Bool { true }; overrid
   }
   /// ¿El ratón está sobre nuestro icono? Ahí no se cierra desde fuera, porque el mismo clic la volvía a abrir.
   func enIcono(_ q: NSPoint = NSEvent.mouseLocation) -> Bool { guard let a = ancla else { return false }; return a.p.frame.contains(q) && q.y > a.p.visibleFrame.maxY - 2 && abs(q.x - a.x) < 22 }
-  func cierra() { ven.orderOut(nil); reloj?.invalidate(); reloj = nil; item.button?.highlight(false) }
+  func cierra() { m.descansaOido(); ven.orderOut(nil); reloj?.invalidate(); reloj = nil; item.button?.highlight(false) }
   @objc func abre() {
     if NSApp.currentEvent?.type == .rightMouseUp { cierra(); item.menu = menu(); item.button?.performClick(nil); item.menu = nil; return }
     if ven.isVisible { cierra() } else { muestra() }
@@ -88,8 +88,8 @@ final class Ventana: NSPanel { override var canBecomeKey: Bool { true }; overrid
   func foto(_ ruta: String) {   // dibujo de muestra, sin tocar el audio
     func i(_ p: String) -> NSImage { NSWorkspace.shared.icon(forFile: p) }
     let L: [(String, String, Double, Bool)] = [("Discord", "/Applications/Discord.app", 0.35, false), ("Microsoft Edge", "/Applications/Microsoft Edge.app", 0.64, false), ("Spotify", "/Applications/Spotify.app", 1, true), ("WhatsApp", "/Applications/WhatsApp.app", 1, false)]
-    m.apps = L.filter { FileManager.default.fileExists(atPath: $0.1) }.map { Ficha(id: $0.0, nombre: $0.0, icono: i($0.1), vol: $0.2, mudo: $0.3, suena: true, color: tinte(i($0.1))) }; m.inicio = true; m.niveles.v = ["Spotify": 0.6, "Microsoft Edge": 0.7]
+    m.apps = L.filter { FileManager.default.fileExists(atPath: $0.1) }.map { Ficha(id: $0.0, nombre: $0.0, icono: i($0.1), vol: $0.2, mudo: $0.3, suena: true, color: tinte(i($0.1)), salida: ent["TONO"] != nil && $0.0 == "Microsoft Edge" ? "muestra" : nil) }; if ent["TONO"] != nil { var c = Salida(id: 0, uid: "casco", nombre: T("Audífonos", "Headphones")); c.simbolo = "headphones"; m.aparatos = [c, Salida(id: 0, uid: "muestra", nombre: T("Parlantes", "Speakers"))]; m.tonoSalida = c; m.mac = c }; m.inicio = true; m.tonoEncendido = ent["TONO"] != nil; m.tonoAbierto = m.tonoEncendido; m.niveles.v = ["Spotify": 0.6, "Microsoft Edge": 0.7]
     let v = NSHostingView(rootView: Panel(m: m).background(LinearGradient(colors: [Color(red: 0.13, green: 0.12, blue: 0.30), Color(red: 0.05, green: 0.06, blue: 0.14)], startPoint: .top, endPoint: .bottom))), w = NSWindow(contentRect: NSRect(origin: .zero, size: v.fittingSize), styleMask: .borderless, backing: .buffered, defer: false); w.appearance = NSAppearance(named: .darkAqua); w.contentView = v
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { v.layoutSubtreeIfNeeded(); let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(v.bounds.width * 2), pixelsHigh: Int(v.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!; r.size = v.bounds.size; v.cacheDisplay(in: v.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: ruta)); NSApp.terminate(nil) }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { v.layoutSubtreeIfNeeded(); w.setContentSize(v.fittingSize); v.layoutSubtreeIfNeeded(); let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(v.bounds.width * 2), pixelsHigh: Int(v.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!; r.size = v.bounds.size; v.cacheDisplay(in: v.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: ruta)); NSApp.terminate(nil) }
   }
 }
