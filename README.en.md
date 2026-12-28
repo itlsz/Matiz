@@ -69,7 +69,7 @@ It runs on Apple Silicon and Intel, although Intel hasn’t been tested yet. It�
 
 ## Your audio stays on your Mac
 
-Matiz **doesn’t record, store or send** what you hear, and it doesn’t connect to the internet. There are no accounts, ads or subscriptions. The code is here so anyone can check.
+Matiz **doesn’t record, store or send** what you hear. It only connects to the internet if you say yes, and just to check GitHub, once a day, for a new version. There are no accounts, ads or subscriptions. The code is here so anyone can check.
 
 ## Matiz or another app?
 
@@ -135,6 +135,17 @@ Notarizing it requires a paid Apple developer account. If you prefer, review the
 - Send one app to two outputs at once.
 
 Adjusted apps play in stereo, and some may appear in the list even when silent. It hasn't been tested on an Intel Mac yet.
+</details>
+
+<details>
+<summary><strong>How do I update it?</strong></summary>
+<br>
+
+Since version 1.5, Matiz tells you in its window if you say yes. You can change this by right-clicking the **M** → **Tell me about new versions**. Earlier versions don’t tell you.
+
+1. Right-click the **M** and choose **Quit Matiz**.
+2. [Download the latest version](https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg), drag it to **Applications** and choose **Replace**. Your volumes are kept.
+3. Open it the way you did the first time. macOS may ask for permissions again.
 </details>
 
 <details>

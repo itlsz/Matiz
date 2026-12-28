@@ -3,10 +3,10 @@ import AppKit
 import SwiftUI
 MainActor.assumeIsolated {
   let carpeta = CommandLine.arguments[1], fps = 20.0, dura = 10.5, app = NSApplication.shared; app.setActivationPolicy(.prohibited)
-  let m = Mezcla(); m.inicio = true
+  let m = Mezcla(), novedades = Novedades(); m.inicio = true; novedades.muestra("")
   func ficha(_ n: String, _ p: String, _ v: Double) -> Ficha { let i = NSWorkspace.shared.icon(forFile: p); return Ficha(id: n, nombre: n, icono: i, vol: v, mudo: false, suena: true, color: tinte(i)) }
   m.apps = [ficha("FaceTime", "/System/Applications/FaceTime.app", 1), ficha("Safari", "/System/Cryptexes/App/System/Applications/Safari.app", 0.8), ficha("Spotify", "/Applications/Spotify.app", 1)]
-  let v = NSHostingView(rootView: Panel(m: m).background(LinearGradient(colors: [Color(red: 0.15, green: 0.13, blue: 0.34), Color(red: 0.06, green: 0.06, blue: 0.16)], startPoint: .top, endPoint: .bottom))), t = v.fittingSize
+  let v = NSHostingView(rootView: Panel(m: m, novedades: novedades).background(LinearGradient(colors: [Color(red: 0.15, green: 0.13, blue: 0.34), Color(red: 0.06, green: 0.06, blue: 0.16)], startPoint: .top, endPoint: .bottom))), t = v.fittingSize
   let ven = NSWindow(contentRect: NSRect(origin: .zero, size: t), styleMask: .borderless, backing: .buffered, defer: false); ven.appearance = NSAppearance(named: .darkAqua); ven.contentView = v
   let W = 760.0, H = 426.0, k = 1.5, px = W - t.width - 34, arriba = 44.0, n = Double(m.apps.count), cabeza = 26.0 + 18 + 42, alto = (t.height - 36 - cabeza - 18 * n) / n   // título y ecualizador cerrado
   func fila(_ i: Int) -> Double { arriba + 18 + cabeza + Double(i + 1) * (18 + alto) }   // borde de abajo de la fila, desde arriba

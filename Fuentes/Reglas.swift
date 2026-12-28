@@ -41,6 +41,16 @@ enum Reglas {
     if dice(["pods", "buds", "phone", "headset", "earfun", "audífono", "auricular", "beats fit", "beats solo", "beats studio"]) { return "headphones" }
     return parlante || dice(["boom", "speaker", "altavoz", "parlante", "bocina", "soundbar", "barra de sonido", "soundlink", "jbl flip", "jbl charge", "jbl go", "jbl xtreme", "homepod", "beats pill", "echo", "stanmore", "emberton", "acton"]) ? "hifispeaker.fill" : "headphones"
   }
+  /// La versión de la página a la que lleva GitHub, solo si es posterior a la instalada. Lo que no se entienda se ignora.
+  static func versionNueva(_ pagina: String, instalada: String) -> String? {
+    let antes = "https://github.com/itlsz/matiz/releases/tag/v"
+    guard pagina.lowercased().hasPrefix(antes) else { return nil }
+    let v = String(pagina.dropFirst(antes.count)); func partes(_ s: String) -> [Int]? { let p = s.split(separator: ".", omittingEmptySubsequences: false).map { Int($0) ?? -1 }; return p.count <= 4 && p.allSatisfy({ $0 >= 0 }) ? p + Array(repeating: 0, count: 4 - p.count) : nil }
+    guard let a = partes(v), let b = partes(instalada) else { return nil }
+    return b.lexicographicallyPrecedes(a) ? v : nil
+  }
+  /// Se mira una vez al día, y solo si la persona lo aceptó.
+  static func tocaMirar(acepto: Bool?, ultima: Date?, ahora: Date) -> Bool { acepto == true && (ultima.map { abs(ahora.timeIntervalSince($0)) >= 86_400 } ?? true) }
   static func esAjuste(_ clave: String) -> Bool { ["vol", "mudo", "refuerzo"].contains { clave.hasPrefix($0 + ".") } }
 }
 

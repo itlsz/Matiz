@@ -1,6 +1,12 @@
 # Cambios
 
-## 1.5 (en preparación)
+## 1.5
+
+**El ecualizador ahora suena con toda su fuerza, y Matiz te avisa cuando hay algo nuevo.**
+
+**Nuevo**
+
+- Aviso en la ventana cuando hay una versión nueva, solo si lo aceptas. Matiz mira en GitHub una vez al día y no envía nada tuyo.
 
 **Mejor**
 
@@ -8,6 +14,10 @@
 - El refuerzo de ×1,5 y ×2 ya no deforma los sonidos fuertes.
 - El menú de salida dice cuál es la de la Mac: «La misma de la Mac (nombre)».
 - Un altavoz Bluetooth ya no sale con icono de audífonos.
+
+**Por probar:** audífonos Bluetooth, llamadas y OBS con el ecualizador encendido, y Mac con Intel.
+
+*English: the equalizer no longer lowers the volume, boosting no longer distorts loud sounds, and Matiz can tell you when there’s a new version, only if you say yes. Not tested yet: Bluetooth headphones, calls and OBS with the equalizer on, and Intel Macs.*
 
 ## 1.4
 

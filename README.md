@@ -69,7 +69,7 @@ Funciona en Apple Silicon e Intel, aunque en Intel todavía no se ha probado. Es
 
 ## Tu audio se queda en tu Mac
 
-Matiz **no graba, no guarda y no envía** lo que oyes, y no se conecta a internet. No tiene cuentas, anuncios ni suscripciones. El código está aquí para que cualquiera pueda comprobarlo.
+Matiz **no graba, no guarda y no envía** lo que oyes. Solo se conecta a internet si tú lo aceptas, y únicamente para mirar en GitHub, una vez al día, si hay una versión nueva. No tiene cuentas, anuncios ni suscripciones. El código está aquí para que cualquiera pueda comprobarlo.
 
 ## ¿Matiz u otra app?
 
@@ -135,6 +135,17 @@ Porque notarizarla requiere una cuenta de desarrollador de Apple, que es de pago
 - Enviar una aplicación a dos salidas a la vez.
 
 El sonido de las aplicaciones ajustadas sale en estéreo, y algunas pueden aparecer en la lista aunque no se oigan. Todavía no se ha probado en una Mac con Intel.
+</details>
+
+<details>
+<summary><strong>¿Cómo la actualizo?</strong></summary>
+<br>
+
+Desde la versión 1.5, Matiz te avisa en su ventana si lo aceptas. Puedes cambiarlo con clic derecho en la **M** → **Avisar de versiones nuevas**. Las anteriores no avisan.
+
+1. Haz clic derecho en la **M** y elige **Salir de Matiz**.
+2. [Descarga la última versión](https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg), arrástrala a **Aplicaciones** y elige **Reemplazar**. Tus volúmenes se conservan.
+3. Ábrela como la primera vez. macOS puede volver a pedirte los permisos.
 </details>
 
 <details>

@@ -19,5 +19,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo "Ya está publicada a mano"; exit 0; fi
+          # las notas salen de CHANGELOG.md, más los pasos para actualizar
+          { awk -v v="## ${GITHUB_REF_NAME#v}" '$0 == v {si = 1; next} /^## / {si = 0} si' CHANGELOG.md; cat .github/actualizar.md; } > notas.md
           cd construido && shasum -a 256 Matiz.dmg > Matiz.dmg.sha256
-          gh release create "$GITHUB_REF_NAME" Matiz.dmg Matiz.dmg.sha256 --draft --generate-notes --title "Matiz ${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" Matiz.dmg Matiz.dmg.sha256 --draft --notes-file ../notas.md --title "Matiz ${GITHUB_REF_NAME#v}"

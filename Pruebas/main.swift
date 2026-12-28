@@ -46,6 +46,17 @@ espera(Reglas.esAjuste("vol.a") && Reglas.esAjuste("mudo.a") && !Reglas.esAjuste
 espera(!Reglas.seBorra("mudo.captura:Elgato") && Reglas.seBorra("vol.captura:Elgato") && Reglas.seBorra("mudo.com.spotify.client"), "devolver todo al 100 % no apaga la consola")
 espera(Reglas.descansa(callada: 90, sinTocar: 90) && !Reglas.descansa(callada: 5, sinTocar: 900) && !Reglas.descansa(callada: 900, sinTocar: 5), "un canal solo descansa si la app calla y nadie usa la Mac")
 
+// Aviso de versiones nuevas
+let pagina = "https://github.com/itlsz/Matiz/releases/tag/"
+espera(Reglas.versionNueva(pagina + "v1.10", instalada: "1.9") == "1.10" && Reglas.versionNueva(pagina + "v2.0", instalada: "1.5.3") == "2.0", "una versión mayor se avisa, y la 1.10 va después de la 1.9")
+espera(Reglas.versionNueva(pagina + "v1.5", instalada: "1.5") == nil && Reglas.versionNueva(pagina + "v1.5", instalada: "1.5.0") == nil && Reglas.versionNueva(pagina + "v1.4", instalada: "1.5") == nil, "la misma o una anterior, no")
+espera(["https://github.com/itlsz/Matiz/releases", "https://otro.com/itlsz/Matiz/releases/tag/v9", "http://github.com/itlsz/Matiz/releases/tag/v9", pagina + "v9-beta", pagina + "v", pagina + "v9..1", ""].allSatisfy { Reglas.versionNueva($0, instalada: "1.5") == nil }, "una respuesta rara se ignora")
+let ahora = Date()
+espera(Reglas.tocaMirar(acepto: true, ultima: nil, ahora: ahora) && Reglas.tocaMirar(acepto: true, ultima: ahora.addingTimeInterval(-90_000), ahora: ahora) && !Reglas.tocaMirar(acepto: true, ultima: ahora.addingTimeInterval(-3600), ahora: ahora), "se mira una vez al día")
+espera(!Reglas.tocaMirar(acepto: false, ultima: nil, ahora: ahora) && !Reglas.tocaMirar(acepto: nil, ultima: nil, ahora: ahora), "sin permiso nunca se conecta")
+espera(Reglas.tocaMirar(acepto: true, ultima: ahora.addingTimeInterval(500_000), ahora: ahora), "si el reloj de la Mac cambió, no se queda sin mirar")
+espera(!Reglas.seBorra("avisos") && !Reglas.seBorra("versionVista"), "devolver todo al 100 % no toca el aviso")
+
 // Ecualizador y salida de cada app
 espera(Reglas.necesitaCanal(vol: 1, refuerzo: 1, mudo: false, fija: false, tono: true) && Reglas.necesitaCanal(vol: 1, refuerzo: 1, mudo: false, fija: false, otraSalida: true), "el ecualizador y otra salida necesitan canal")
 espera(Reglas.descansa(callada: 90, sinTocar: 0, soloTono: true) && !Reglas.descansa(callada: 5, sinTocar: 900, soloTono: true), "un canal que solo ecualiza descansa al minuto de silencio")

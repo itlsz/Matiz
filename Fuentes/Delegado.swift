@@ -7,13 +7,13 @@ import SwiftUI
 final class Ventana: NSPanel { override var canBecomeKey: Bool { true }; override func cancelOperation(_ s: Any?) { orderOut(nil) } }
 
 @MainActor final class Delegado: NSObject, NSApplicationDelegate {
-  let m = Mezcla(); var item: NSStatusItem!, ven: Ventana!, vista: NSHostingView<Panel>!, fuera: Any?, reloj: Timer?
+  let m = Mezcla(), novedades = Novedades(); var item: NSStatusItem!, ven: Ventana!, vista: NSHostingView<Panel>!, fuera: Any?, reloj: Timer?
   func applicationDidFinishLaunching(_ n: Notification) {
     if let f = ent["FOTO"] { return foto(f) }
     item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     item.button?.image = iconoBarra(); item.button?.toolTip = "Matiz"; item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp]); item.button?.action = #selector(abre); item.button?.target = self
     m.inicio = SMAppService.mainApp.status == .enabled
-    arma(); m.arranca(); if ent["REGISTRO"] != nil { print("INICIO", SMAppService.mainApp.status.rawValue) }
+    arma(); m.arranca(); novedades.arranca(); if ent["REGISTRO"] != nil { print("INICIO", SMAppService.mainApp.status.rawValue) }
     DispatchQueue.main.async { MainActor.assumeIsolated { self.saluda() } }
   }
   /// La primera vez, ya instalada en Aplicaciones, explica dónde está y pregunta si debe abrirse sola.
@@ -33,7 +33,7 @@ final class Ventana: NSPanel { override var canBecomeKey: Bool { true }; overrid
     ven.level = .popUpMenu; ven.isOpaque = false; ven.backgroundColor = .clear; ven.hasShadow = true; ven.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]; ven.isReleasedWhenClosed = false
     let f = NSVisualEffectView(); f.material = .hudWindow; f.blendingMode = .behindWindow; f.state = .active; f.wantsLayer = true; f.layer?.cornerRadius = 20; ven.appearance = NSAppearance(named: .darkAqua); f.layer?.cornerCurve = .continuous; f.layer?.masksToBounds = true
     let fondo = CAGradientLayer(); fondo.colors = [NSColor(red: 0.13, green: 0.12, blue: 0.30, alpha: 0.86).cgColor, NSColor(red: 0.05, green: 0.06, blue: 0.14, alpha: 0.93).cgColor]; let tapa = NSView(); tapa.wantsLayer = true; tapa.layer = fondo; tapa.autoresizingMask = [.width, .height]; tapa.frame = f.bounds; f.addSubview(tapa)
-    vista = NSHostingView(rootView: Panel(m: m)); vista.translatesAutoresizingMaskIntoConstraints = false; f.addSubview(vista)
+    vista = NSHostingView(rootView: Panel(m: m, novedades: novedades)); vista.translatesAutoresizingMaskIntoConstraints = false; f.addSubview(vista)
     NSLayoutConstraint.activate([vista.topAnchor.constraint(equalTo: f.topAnchor), vista.leadingAnchor.constraint(equalTo: f.leadingAnchor), vista.trailingAnchor.constraint(equalTo: f.trailingAnchor)]); ven.contentView = f
     fuera = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in Task { @MainActor in if !self.enIcono() { self.cierra() } } }   // el clic en el icono lo atiende abre()
     NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { _ in Task { @MainActor in self.cierra() } }
@@ -73,7 +73,8 @@ final class Ventana: NSPanel { override var canBecomeKey: Bool { true }; overrid
     _ = pon(T("Devolver todo al 100 %", "Reset everything to 100%"), #selector(restauraTodo))
     n.addItem(.separator())
     _ = pon(T("Abrir al encender la Mac", "Open at login"), #selector(cambiaInicio), marcado: m.inicio)
-    _ = pon(T("Ver si hay una versión nueva…", "Check for a new version…"), #selector(abreVersiones))
+    _ = pon(T("Avisar de versiones nuevas", "Tell me about new versions"), #selector(cambiaAvisos), marcado: novedades.acepto == true)
+    _ = pon(T("Ver la última versión…", "See the latest version…"), #selector(abreVersiones))
     let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     n.addItem(NSMenuItem(title: "Matiz \(v)", action: nil, keyEquivalent: ""))
     n.addItem(.separator())
@@ -83,13 +84,13 @@ final class Ventana: NSPanel { override var canBecomeKey: Bool { true }; overrid
   @objc func cambiaSalida(_ i: NSMenuItem) { elige(salida: AudioObjectID(i.tag)) }
   @objc func restauraTodo() { m.restauraTodo() }
   @objc func cambiaInicio() { m.alEncender(!m.inicio) }
-  /// Abre la página en el navegador: Matiz no se conecta a internet.
-  @objc func abreVersiones() { NSWorkspace.shared.open(URL(string: "https://github.com/itlsz/Matiz/releases/latest")!) }
+  @objc func cambiaAvisos() { novedades.avisa(novedades.acepto != true) }
+  @objc func abreVersiones() { novedades.descarga() }
   func foto(_ ruta: String) {   // dibujo de muestra, sin tocar el audio
     func i(_ p: String) -> NSImage { NSWorkspace.shared.icon(forFile: p) }
     let L: [(String, String, Double, Bool)] = [("Discord", "/Applications/Discord.app", 0.35, false), ("Microsoft Edge", "/Applications/Microsoft Edge.app", 0.64, false), ("Spotify", "/Applications/Spotify.app", 1, true), ("WhatsApp", "/Applications/WhatsApp.app", 1, false)]
     m.apps = L.filter { FileManager.default.fileExists(atPath: $0.1) }.map { Ficha(id: $0.0, nombre: $0.0, icono: i($0.1), vol: $0.2, mudo: $0.3, suena: true, color: tinte(i($0.1)), salida: ent["TONO"] != nil && $0.0 == "Microsoft Edge" ? "muestra" : nil) }; if ent["TONO"] != nil { var c = Salida(id: 0, uid: "casco", nombre: T("Audífonos", "Headphones")); c.simbolo = "headphones"; m.aparatos = [c, Salida(id: 0, uid: "muestra", nombre: T("Parlantes", "Speakers"))]; m.tonoSalida = c; m.mac = c }; m.inicio = true; m.tonoEncendido = ent["TONO"] != nil; m.tonoAbierto = m.tonoEncendido; m.niveles.v = ["Spotify": 0.6, "Microsoft Edge": 0.7]
-    let v = NSHostingView(rootView: Panel(m: m).background(LinearGradient(colors: [Color(red: 0.13, green: 0.12, blue: 0.30), Color(red: 0.05, green: 0.06, blue: 0.14)], startPoint: .top, endPoint: .bottom))), w = NSWindow(contentRect: NSRect(origin: .zero, size: v.fittingSize), styleMask: .borderless, backing: .buffered, defer: false); w.appearance = NSAppearance(named: .darkAqua); w.contentView = v
+    novedades.muestra(ent["AVISO"] ?? ""); let v = NSHostingView(rootView: Panel(m: m, novedades: novedades).background(LinearGradient(colors: [Color(red: 0.13, green: 0.12, blue: 0.30), Color(red: 0.05, green: 0.06, blue: 0.14)], startPoint: .top, endPoint: .bottom))), w = NSWindow(contentRect: NSRect(origin: .zero, size: v.fittingSize), styleMask: .borderless, backing: .buffered, defer: false); w.appearance = NSAppearance(named: .darkAqua); w.contentView = v
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { v.layoutSubtreeIfNeeded(); w.setContentSize(v.fittingSize); v.layoutSubtreeIfNeeded(); let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(v.bounds.width * 2), pixelsHigh: Int(v.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!; r.size = v.bounds.size; v.cacheDisplay(in: v.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: ruta)); NSApp.terminate(nil) }
   }
 }
