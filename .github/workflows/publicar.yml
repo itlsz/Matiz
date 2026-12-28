@@ -1,4 +1,4 @@
-# Al subir una etiqueta vX.Y prepara la versión como borrador. Se publica a mano, después de probarla.
+# Al subir una etiqueta vX.Y prepara la versión como borrador. Después de probarla, se publica con lanzar.yml.
 name: Publicar
 on:
   push:

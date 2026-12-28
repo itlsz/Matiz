@@ -1,0 +1,23 @@
+# Publica el borrador de la versión escrita en .github/publicada, cuando ese archivo cambia en main.
+name: Lanzar
+on:
+  push:
+    branches: [main]
+    paths: [.github/publicada]
+permissions:
+  contents: write
+jobs:
+  lanzar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar el instalador y publicarlo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(tr -d '[:space:]' < .github/publicada)"
+          [[ "$v" =~ ^v[0-9]+(\.[0-9]+)+$ ]]
+          if [ "$(gh release view "$v" --json isDraft --jq .isDraft)" != true ]; then echo "$v ya está publicada"; exit 0; fi
+          gh release download "$v" --dir revisar
+          (cd revisar && sha256sum -c Matiz.dmg.sha256)
+          gh release edit "$v" --draft=false --latest
