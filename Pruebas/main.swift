@@ -15,11 +15,24 @@ espera(!Reglas.necesitaCanal(vol: 1, refuerzo: 1, mudo: false, fija: false), "un
 espera(Reglas.necesitaCanal(vol: 1, refuerzo: 1.5, mudo: false, fija: false), "una app reforzada sí")
 espera(Reglas.necesitaCanal(vol: 1, refuerzo: 1, mudo: false, fija: true), "Spotify con OBS también")
 
-espera(Reglas.limita(0.5) == 0.5 && Reglas.limita(-0.8) == -0.8, "por debajo de 0,8 el limitador no toca nada")
-var antes: Float = 0, sube = true, cabe = true
-for i in 0...400 { let y = Reglas.limita(Float(i) / 100); if y < antes { sube = false }; if y > 1 { cabe = false }; antes = y }
-espera(sube && cabe, "el limitador siempre sube y nunca pasa de 1")
-espera(casi(Reglas.limita(-1.7), -Reglas.limita(1.7)), "el limitador trata igual los dos lados de la onda")
+// Limitador
+/// Pasa sonido por el limitador y devuelve lo que sale.
+func limita(_ L: Limitador, _ x: [Float], frena: Bool = true) -> [Float] { x.map { L.pasa($0, $0, frena: frena).0 } }
+func nota(_ hz: Double, _ alto: Double, _ n: Int = 96000) -> [Float] { (0..<n).map { Float(alto * sin(2 * .pi * hz * Double($0) / 48000)) } }
+/// Cuánto se deforma una nota: lo que suena en sus múltiplos, en porcentaje.
+func deforma(_ y: [Float], _ hz: Double) -> Double {
+  let n = 48000, z = y.suffix(n)
+  func m(_ f: Double) -> Double { var a = 0.0, b = 0.0; for (i, v) in z.enumerated() { let w = 2 * .pi * f * Double(i) / 48000; a += Double(v) * cos(w); b += Double(v) * sin(w) }; return hypot(a, b) }
+  return 100 * (2...12).map { pow(m(hz * Double($0)), 2) }.reduce(0, +).squareRoot() / m(hz)
+}
+let espacio = Limitador(hz: 48000), retraso = espacio.retraso, suave = nota(440, 0.9, 4800), salio = limita(espacio, suave)
+espera(Array(salio.dropFirst(retraso)) == Array(suave.dropLast(retraso)) && retraso < 250, "por debajo del tope el sonido sale idéntico, unos 5 ms después")
+let libre = limita(Limitador(hz: 48000), nota(440, 1), frena: false); espera(abs(libre.max()! - 1) < 0.0001, "sin ecualizador ni refuerzo el limitador no toca nada")
+var golpes = nota(60, 0.4); for i in stride(from: 5000, to: golpes.count, by: 7001) { for j in 0..<40 { golpes[i + j] = j % 2 == 0 ? 3 : -3 } }
+espera([44100.0, 48000, 96000, 192000].allSatisfy { hz in limita(Limitador(hz: hz), golpes).allSatisfy { abs($0) <= 0.9501 } }, "ningún pico pasa del tope, ni un golpe repentino")
+espera([50.0, 100, 1000].allSatisfy { deforma(limita(Limitador(hz: 48000), nota($0, 2)), $0) < 1 }, "una nota al doble del tope baja sin deformarse")
+let golpeado = Limitador(hz: 48000); _ = limita(golpeado, [.nan, .infinity, 9]); _ = limita(golpeado, [Float](repeating: 0, count: 144000)); let despues = limita(golpeado, suave)
+espera(Array(despues.dropFirst(retraso)) == Array(suave.dropLast(retraso)), "un dato roto o un golpe no dejan rastro a los tres segundos")
 
 espera(Reglas.reintento(fallos: 1) == 2 && Reglas.reintento(fallos: 3) == 8 && Reglas.reintento(fallos: 50) == 60, "los reintentos se espacian hasta 60 s")
 
@@ -46,15 +59,22 @@ for hz in [44100.0, 48000, 96000, 192000] {
   for b in formas {
     let c = Tono.curva(b, hz: hz), baja = 20 * log10(c.previa)
     for i in 0..<5 where abs(Tono.sube(c.k, en: Tono.centros[i], hz: hz) - b[i]) > 0.1 { fiel = false }
-    for i in 0...300 where Tono.sube(c.k, en: 20 * pow(1000, Double(i) / 300), hz: hz) + baja > 0.05 { tope = false }
+    for i in 0...300 where Tono.sube(c.k, en: 20 * pow(1000, Double(i) / 300), hz: hz) + baja > Tono.margen + 0.05 { tope = false }
+    if c.previa > 1 { tope = false }
     for i in 0..<5 where abs(c.k[i * 5 + 4]) >= 1 || abs(c.k[i * 5 + 3]) >= 1 + c.k[i * 5 + 4] { firme = false }
   }
 }
 espera(fiel, "el sonido coincide con las barras, con menos de 0,1 dB de diferencia")
-espera(tope, "ninguna frecuencia sale más fuerte de lo que entró")
+espera(tope, "ninguna frecuencia sube más de lo que el limitador puede frenar bien")
 espera(firme, "los filtros son estables")
+func cambio(_ b: [Double]) -> Double { let c = Tono.curva(b, hz: 48000); return Tono.volumen(c.k, hz: 48000) + 20 * log10(c.previa) }
+espera(Tono.sonidos.allSatisfy { abs(cambio($0.barras)) < 1.6 }, "encender el ecualizador no baja el volumen")
+espera(cambio([-12, -12, -12, -12, -12]) < -10, "bajar todas las barras sí baja el volumen")
 let baja = Tono.curva([12, 12, 12, 12, 12], hz: 16000)
 espera(baja.k.allSatisfy(\.isFinite) && Array(baja.k[20...]) == [1, 0, 0, 0, 0] && Tono.curva([1, 2, 3, 4, 5], hz: 0) == .plana, "con unos audífonos en modo llamada solo actúan las barras posibles")
+
+espera(Reglas.icono(bluetooth: "MEGABOOM 3", parlante: false) == "hifispeaker.fill" && Reglas.icono(bluetooth: "Beats Pill", parlante: false) == "hifispeaker.fill" && Reglas.icono(bluetooth: "Sony", parlante: true) == "hifispeaker.fill", "un altavoz Bluetooth sale con icono de altavoz")
+espera(Reglas.icono(bluetooth: "AirPods Pro", parlante: true) == "headphones" && Reglas.icono(bluetooth: "WH-1000XM5", parlante: false) == "headphones", "unos audífonos Bluetooth, con el de audífonos")
 
 let musica = Sonido()
 espera(musica.pasa(1).nombre == "voz" && musica.pasa(-1).nombre == "normal" && musica.pasa(-2).nombre == "graves", "las flechas dan la vuelta a los sonidos")

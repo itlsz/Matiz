@@ -19,12 +19,6 @@ enum Reglas {
   static func necesitaCanal(vol: Double, refuerzo: Double, mudo: Bool, fija: Bool, tono: Bool = false, otraSalida: Bool = false) -> Bool {
     mudo || fija || tono || otraSalida || vol < 0.995 || refuerzo > 1
   }
-  /// Redondea los picos al reforzar, para que no crujan. Por debajo de 0,8 no cambia nada.
-  @inline(__always) static func limita(_ x: Float) -> Float {
-    let m = abs(x); if m <= 0.8 { return x }
-    let e = (m - 0.8) / 0.2, y = 0.8 + 0.2 * (e / (1 + e))
-    return x < 0 ? -y : y
-  }
   /// Segundos hasta volver a intentar un canal que falló: 2, 4, 8… y como mucho 60.
   static func reintento(fallos: Int) -> TimeInterval { min(60, pow(2, Double(max(1, min(fallos, 6))))) }
   /// Un canal descansa cuando su app lleva un minuto callada y nadie usa la Mac: así puede dormirse sola.
@@ -41,12 +35,18 @@ enum Reglas {
   static func clave(_ campo: String, _ id: String) -> String { "\(campo).\(id)" }
   /// Lo que borra «Devolver todo al 100 %». Una consola encendida o callada se queda como estaba.
   static func seBorra(_ clave: String) -> Bool { esAjuste(clave) && !clave.hasPrefix("mudo." + deCaptura) }
+  /// macOS no siempre distingue unos audífonos Bluetooth de un altavoz: si el nombre lo dice, manda el nombre.
+  static func icono(bluetooth nombre: String, parlante: Bool) -> String {
+    let n = nombre.lowercased(); func dice(_ L: [String]) -> Bool { L.contains { n.contains($0) } }
+    if dice(["pods", "buds", "phone", "headset", "earfun", "audífono", "auricular", "beats fit", "beats solo", "beats studio"]) { return "headphones" }
+    return parlante || dice(["boom", "speaker", "altavoz", "parlante", "bocina", "soundbar", "barra de sonido", "soundlink", "jbl flip", "jbl charge", "jbl go", "jbl xtreme", "homepod", "beats pill", "echo", "stanmore", "emberton", "acton"]) ? "hifispeaker.fill" : "headphones"
+  }
   static func esAjuste(_ clave: String) -> Bool { ["vol", "mudo", "refuerzo"].contains { clave.hasPrefix($0 + ".") } }
 }
 
 // MARK: - Ecualizador
 
-/// Cinco filtros listos para el hilo de audio y lo que baja el conjunto para que nada sature.
+/// Cinco filtros listos para el hilo de audio y lo que baja el conjunto para que suene igual de fuerte que sin ecualizar.
 struct Curva: Equatable {
   static let plana = Curva()
   var k: [Double] = (0..<25).map { $0 % 5 == 0 ? 1 : 0 }, previa = 1.0
@@ -99,6 +99,18 @@ enum Tono {
     }
     return t
   }
+  /// Lo más que una frecuencia puede salir por encima de como entró: de ahí en adelante, frenar los picos se notaría.
+  static let margen = 6.0
+  /// Cuánto pesa cada frecuencia en el volumen que se percibe, con la norma ITU-R BS.1770.
+  private static let oido: [(f: Double, peso: Double)] = (0...120).map { i in
+    let f = 40 * pow(400, Double(i) / 120), k = [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585, 1, -2, 1, -1.99004745483398, 0.99007225036621]
+    return (f, pow(10, sube(k, en: f, hz: 48000) / 10))
+  }
+  /// Cuánto cambia el volumen que se percibe con esos filtros, en decibelios, para un sonido con de todo un poco.
+  static func volumen(_ k: [Double], hz: Double) -> Double {
+    let L = oido.filter { $0.f < hz * 0.45 }, antes = L.reduce(0) { $0 + $1.peso }
+    return 10 * log10(L.reduce(0) { $0 + $1.peso * pow(10, sube(k, en: $1.f, hz: hz) / 10) } / antes)
+  }
   /// Cada filtro empuja a sus vecinos: se corrigen las ganancias hasta que el sonido coincide con las barras.
   static func curva(_ barras: [Double], hz: Double) -> Curva {
     let alto = hz * 0.45; guard barras.count == 5, barras != normal, alto > 300 else { return .plana }
@@ -112,6 +124,7 @@ enum Tono {
       for i in 0..<5 { g[i] = min(24, max(-24, g[i] + 0.6 * falta[i])) }; arma()
     }
     let maximo = min(20_000, alto), pico = (0...200).map { sube(k, en: 20 * pow(maximo / 20, Double($0) / 200), hz: hz) }.max() ?? 0
-    return Curva(k: k, previa: pow(10, -max(0, pico) / 20))
+    // el conjunto baja solo lo que la curva suba el volumen; los picos los frena el limitador
+    return Curva(k: k, previa: pow(10, min(0, -volumen(k, hz: hz), margen - pico) / 20))
   }
 }

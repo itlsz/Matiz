@@ -30,6 +30,11 @@ func frecuencia(_ o: AudioObjectID) -> Double {
 @inline(__always) func calla(_ S: UnsafeBufferPointer<AudioBuffer>) { for k in 0..<S.count { if let p = S[k].mData { memset(p, 0, Int(S[k].mDataByteSize)) } } }
 
 // MARK: - Salidas de audio
+/// Lo que el aparato dice ser: un altavoz o no.
+private func esParlante(_ o: AudioObjectID) -> Bool {
+  var a = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreams, mScope: kAudioObjectPropertyScopeOutput, mElement: kAudioObjectPropertyElementMain), s: AudioObjectID = 0, n = UInt32(4)
+  return AudioObjectGetPropertyData(o, &a, 0, nil, &n, &s) == noErr && numero(s, kAudioStreamPropertyTerminalType) == kAudioStreamTerminalTypeSpeaker
+}
 /// Nombre interno de los dispositivos que crea Matiz: no son salidas que alguien pueda elegir.
 let prefijoCanal = "io.github.itlsz.matiz."
 struct Salida: Equatable {
@@ -39,7 +44,7 @@ struct Salida: Equatable {
     var a = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDataSource, mScope: kAudioObjectPropertyScopeOutput, mElement: kAudioObjectPropertyElementMain), fuente: UInt32 = 0, n = UInt32(4)
     if AudioObjectGetPropertyData(id, &a, 0, nil, &n, &fuente) == noErr, fuente == 0x6864_706e { simbolo = "headphones" }   // «hdpn»: el conector de audífonos
     switch numero(id, kAudioDevicePropertyTransportType) {
-    case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: simbolo = "headphones"
+    case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: simbolo = Reglas.icono(bluetooth: nombre, parlante: esParlante(id))
     case kAudioDeviceTransportTypeHDMI, kAudioDeviceTransportTypeDisplayPort: simbolo = "display"
     case kAudioDeviceTransportTypeVirtual, kAudioDeviceTransportTypeAggregate: virtual = true
     default: break

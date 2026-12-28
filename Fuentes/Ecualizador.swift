@@ -1,4 +1,4 @@
-// El filtro del ecualizador, tal como corre en el hilo de audio.
+// El filtro del ecualizador y el limitador, tal como corren en el hilo de audio.
 import Foundation
 
 /// Pasa el sonido de un canal por las cinco barras. Todo vive en memoria reservada de antemano: ni reservas ni bloqueos.
@@ -44,4 +44,33 @@ final class Filtro {
   }
   /// Un dato roto de una app no debe quedarse dando vueltas en el filtro, ni un resto casi nulo gastar procesador.
   @inline(__always) func acaba() { for i in 0..<20 where !z[i].isFinite || abs(z[i]) < 1e-15 { z[i] = 0 } }
+}
+
+/// Frena los picos sin deformar la onda: retrasa el sonido unos 5 ms y así baja el volumen poco a poco antes de que llegue cada pico.
+/// Si nada pasa del tope, cada muestra sale idéntica. Toda su memoria está reservada de antemano.
+final class Limitador {
+  static let tope = 0.95
+  let retraso: Int
+  private let N: Int, suelta: Double, sonido: UnsafeMutablePointer<Float>, freno: UnsafeMutablePointer<Double>   // lo retrasado y lo que se frena en cada muestra
+  private let menor: UnsafeMutablePointer<Double>, cuando: UnsafeMutablePointer<Int>   // la ganancia más baja que piden las últimas N muestras
+  private let n: UnsafeMutablePointer<Int>, v: UnsafeMutablePointer<Double>   // n: lugar, muestra, primero y cuántos hay en `menor`; v: ganancia actual y suma de `freno`
+  init(hz: Double) {
+    N = max(16, Int(hz * 0.005)); retraso = N - 1; suelta = 1 - exp(-1 / (0.2 * max(8000, hz)))
+    sonido = .allocate(capacity: N * 2); sonido.initialize(repeating: 0, count: N * 2); freno = .allocate(capacity: N); freno.initialize(repeating: 1, count: N)
+    menor = .allocate(capacity: N); menor.initialize(repeating: 1, count: N); cuando = .allocate(capacity: N); cuando.initialize(repeating: 0, count: N)
+    n = .allocate(capacity: 4); n.initialize(repeating: 0, count: 4); v = .allocate(capacity: 2); v[0] = 1; v[1] = Double(N)
+  }
+  deinit { sonido.deallocate(); freno.deallocate(); menor.deallocate(); cuando.deallocate(); n.deallocate(); v.deallocate() }
+  @inline(__always) func pasa(_ x: Float, _ y: Float, frena: Bool) -> (Float, Float) {
+    let sirve = (x + y).isFinite, l = sirve ? x : 0, r = sirve ? y : 0, i = n[0], t = n[1]
+    let p = Double(max(abs(l), abs(r))), pide = frena && p > Self.tope ? Self.tope / p : 1
+    if n[3] > 0, cuando[n[2]] <= t - N { n[2] = n[2] + 1 == N ? 0 : n[2] + 1; n[3] -= 1 }
+    while n[3] > 0 { let u = n[2] + n[3] - 1; if menor[u >= N ? u - N : u] < pide { break }; n[3] -= 1 }
+    let u = n[2] + n[3], j = u >= N ? u - N : u; menor[j] = pide; cuando[j] = t; n[3] += 1
+    let m = menor[n[2]]; v[0] = m < v[0] ? m : v[0] + (m - v[0]) * suelta; if m == 1, v[0] > 0.99999 { v[0] = 1 }
+    v[1] += v[0] - freno[i]; freno[i] = v[0]
+    let sigue = i + 1 == N ? 0 : i + 1; if sigue == 0 { var s = 0.0; for k in 0..<N { s += freno[k] }; v[1] = s }   // la suma se rehace para no acumular errores
+    sonido[i * 2] = l; sonido[i * 2 + 1] = r; n[0] = sigue; n[1] = t + 1
+    let g = Float(v[1] / Double(N)); return (sonido[sigue * 2] * g, sonido[sigue * 2 + 1] * g)
+  }
 }

@@ -3,10 +3,10 @@ import CoreAudio
 import Foundation
 
 class Canal {
-  let clave: String, salida: String, hz: Double, filtro: Filtro; let gan = UnsafeMutablePointer<Float>.allocate(capacity: 5)   // 0 deseada, 1 actual, 2 pico recibido, 3 nivel para dibujar, 4 ya funciona
+  let clave: String, salida: String, hz: Double, filtro: Filtro, limitador: Limitador; let gan = UnsafeMutablePointer<Float>.allocate(capacity: 5)   // 0 deseada, 1 actual, 2 pico recibido, 3 nivel para dibujar, 4 ya funciona
   var error: String?
   /// Si `releva` a otro canal, empieza en silencio y espera su turno, para que entre sin golpe.
-  init(clave: String, ganancia: Float, curva: Curva, releva: Bool = false, salida: String, hz: Double) { self.clave = clave; self.salida = salida; self.hz = hz; filtro = Filtro(curva); deseada = ganancia; aguarda = releva; gan[0] = releva ? 0 : ganancia; gan[1] = gan[0]; gan[2] = 0; gan[3] = 0; gan[4] = 0 }
+  init(clave: String, ganancia: Float, curva: Curva, releva: Bool = false, salida: String, hz: Double) { self.clave = clave; self.salida = salida; self.hz = hz; filtro = Filtro(curva); limitador = Limitador(hz: hz); deseada = ganancia; aguarda = releva; gan[0] = releva ? 0 : ganancia; gan[1] = gan[0]; gan[2] = 0; gan[3] = 0; gan[4] = 0 }
   private var deseada: Float
   /// Mientras releva a otro canal espera en silencio y recuerda la ganancia que le toca.
   var aguarda: Bool { didSet { if !aguarda { gan[0] = deseada } } }
@@ -33,7 +33,7 @@ final class CanalApp: Canal {
       kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: salida]],
       kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: d.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]]]
     e = AudioHardwareCreateAggregateDevice(conf as CFDictionary, &agr); if e != noErr { error = "salida \(e)"; cierra(); return }
-    let g = gan, f = filtro
+    let g = gan, f = filtro, frenos = limitador
     e = AudioDeviceCreateIOProcIDWithBlock(&io, agr, nil) { _, ent, _, sal, _ in
       let E = bloques(ent), S = bloques(sal); calla(S)
       // la app viene siempre en la última entrada; las anteriores serían el micrófono de la consola y no se tocan
@@ -44,7 +44,7 @@ final class CanalApp: Canal {
       for i in 0..<n {
         if i & 15 == 0 { f.acerca() }
         a += (q - a) * 0.002; let x0 = op[i * 2], y0 = op[i * 2 + 1]; pico = max(pico, abs(x0), abs(y0))
-        let t = f.pasa(x0, y0), frena = filtra || a > 1, l = frena ? Reglas.limita(t.0 * a) : t.0 * a, r = frena ? Reglas.limita(t.1 * a) : t.1 * a
+        let t = f.pasa(x0, y0), (l, r) = frenos.pasa(t.0 * a, t.1 * a, frena: filtra || a > 1)
         if c >= 2 { sp[i * c] = l; sp[i * c + 1] = r } else if let x = otro { sp[i] = l; x[i] = r } else { sp[i] = (l + r) * 0.5 }
       }
       f.acaba(); g[1] = a; g[2] = max(g[2], pico); g[3] = max(g[3], pico); g[4] = 1

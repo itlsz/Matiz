@@ -44,7 +44,7 @@ struct OpcionesSalida: View {
   let f: Ficha; let m: Mezcla
   var body: some View {
     Picker(T("Salida de audio", "Audio output"), selection: Binding(get: { f.salida ?? "" }, set: { m.manda(f.id, a: $0.isEmpty ? nil : $0) })) {
-      Text(T("La misma de la Mac", "Same as the Mac")).tag("")
+      Text(m.comoLaMac).tag("")
       ForEach(m.aparatos, id: \.uid) { Text($0.nombre).tag($0.uid) }
       if let s = f.salida, !m.aparatos.contains(where: { $0.uid == s }) { Text(m.nombre(salida: s)).tag(s) }
     }
@@ -67,7 +67,7 @@ struct Fila: View {
               HStack(spacing: 4) { Image(systemName: simbolo); if let s = f.salida { Text(m.nombre(salida: s)).lineLimit(1).truncationMode(.middle) } }
                 .font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(f.salida == nil ? 0.5 : 0.8)).padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(.white.opacity(0.1))).contentShape(Capsule())
             }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-              .help(T("Elegir por dónde suena \(f.nombre)", "Choose where \(f.nombre) plays")).accessibilityLabel(T("Salida de \(f.nombre)", "\(f.nombre) output")).accessibilityValue(f.salida.map(m.nombre) ?? T("La misma de la Mac", "Same as the Mac"))
+              .help(T("Elegir por dónde suena \(f.nombre)", "Choose where \(f.nombre) plays")).accessibilityLabel(T("Salida de \(f.nombre)", "\(f.nombre) output")).accessibilityValue(f.salida.map(m.nombre) ?? m.comoLaMac)
           }
           Spacer(minLength: 4)
           if f.refuerzo > 1 && !f.mudo { Text(etiqueta(f.refuerzo)).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.orange).accessibilityLabel(T("Reforzada \(etiqueta(f.refuerzo))", "Boosted \(etiqueta(f.refuerzo))")) }

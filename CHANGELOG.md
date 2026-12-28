@@ -1,5 +1,14 @@
 # Cambios
 
+## 1.5 (en preparación)
+
+**Mejor**
+
+- El ecualizador ya no baja el volumen al encenderlo: cada sonido se oye con más cuerpo y casi igual de fuerte que el original.
+- El refuerzo de ×1,5 y ×2 ya no deforma los sonidos fuertes.
+- El menú de salida dice cuál es la de la Mac: «La misma de la Mac (nombre)».
+- Un altavoz Bluetooth ya no sale con icono de audífonos.
+
 ## 1.4
 
 **Nuevo**

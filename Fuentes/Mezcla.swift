@@ -53,6 +53,8 @@ struct Ficha: Identifiable { let id: String; var nombre: String; var icono: NSIm
   /// Con un solo aparato conectado no hay nada que elegir: la ventana no muestra las salidas.
   var variasSalidas: Bool { aparatos.filter { !$0.virtual }.count > 1 }
   var simboloMac: String { mac.simbolo }
+  /// Dice cuál es la salida de la Mac, para que no haya que adivinarlo.
+  var comoLaMac: String { let n = mac.nombre.isEmpty ? "" : " (\(mac.nombre))"; return T("La misma de la Mac\(n)", "Same as the Mac\(n)") }
   /// El nombre de una salida, aunque ahora esté desconectada.
   func nombre(salida uid: String) -> String { aparatos.first { $0.uid == uid }?.nombre ?? T("\(leido("aparato", uid) as? String ?? "Salida") (desconectada)", "\(leido("aparato", uid) as? String ?? "Output") (disconnected)") }
 
