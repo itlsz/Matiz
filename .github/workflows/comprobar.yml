@@ -9,6 +9,8 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      - name: Formato del código
+        run: xcrun swift-format lint --strict -r Fuentes Pruebas herramientas
       - name: Reglas
         run: ./probar.sh
       - name: Compilar para Apple Silicon e Intel
