@@ -165,13 +165,27 @@ cd Matiz
 ./construir.sh
 ```
 
-The app is created at `construido/Matiz.app`. Run `./construir.sh dmg` to create the installer too. The app is in [`Fuentes`](Fuentes), and `./probar.sh` checks its rules.
+The app is created at `construido/Matiz.app`. Run `./construir.sh dmg` to create the installer too.
+
+<details>
+<summary><strong>How it works inside</strong></summary>
+<br>
+
+Matiz uses Core Audio *process taps*. When you adjust an app, macOS hands its sound to Matiz, which plays it back at the volume you chose. Apps at 100 are left alone, unless the equalizer is on, they have their own output, or it’s Spotify while OBS is open.
+
+- [`Fuentes`](Fuentes): the app. [`Canal.swift`](Fuentes/Canal.swift) moves the sound and [`Mezcla.swift`](Fuentes/Mezcla.swift) decides what to do with each app.
+- [`Pruebas`](Pruebas): check the rules with `./probar.sh`.
+- [`Recursos`](Recursos): the icon and the permission texts.
+- [`herramientas`](herramientas): draw the icon and the images on this page.
+
+To protect another app, or to keep it always inside Matiz while you use OBS, edit the `intocables` and `conOBS` lists.
+</details>
 
 ## Help improve it
 
 **You don't need to code.** If something fails or you have an idea, [write it here](https://github.com/itlsz/Matiz/issues). For a bug, include your Mac model, macOS version and how to repeat it.
 
-**If you code**, fork the project, test your change and send a pull request. I review it before adding it.
+**If you code**, read [how to contribute](CONTRIBUTING.md) (in Spanish), fork the project, test your change and send a pull request. I review it before adding it.
 
 Did it help? **Leave a star** so more people can find it.
 
