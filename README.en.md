@@ -1,22 +1,24 @@
-<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest"><img src="docs/cover.svg" width="100%" alt="Matiz. Every app at its own volume. Turn down the music, not the call. Free for Mac."></a></p>
+<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest"><picture><source media="(max-width: 600px)" srcset="docs/en/portada-celular.gif"><img src="docs/en/portada.gif" width="100%" alt="Matiz. Less music. Same call. A volume for every app, right in your menu bar. In the window, Spotify goes from 100 to 28 and FaceTime stays at 100."></picture></a></p>
 
-<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg"><img src="docs/download.svg" height="60" alt="Download for Mac"></a></p>
+<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg"><img src="docs/en/descargar.svg" height="60" alt="Download for Mac"></a></p>
 
 <p align="center">Free and open source. For macOS 14.4 or later.<br><a href="README.md">Español</a> | English</p>
 
 Your Mac has a single volume for everything. Turn down the music and the call goes down too. **Matiz gives each app its own volume**, right from the menu bar.
 
-<img src="docs/demo-en.gif" width="100%" alt="Demo with the Matiz window: it opens from the M in the menu bar, Spotify goes from 100 to 28 while FaceTime stays the same, and one click mutes Safari and another brings it back.">
-
 ## Use it in three steps
 
-1. **Click the M** in the menu bar. You’ll see the open apps that can play sound.
-2. **Drag an app’s bar** to turn it up or down. Matiz remembers the volume of each one.
-3. **Click its icon** to mute it. Click again to hear it.
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/en/pasos-celular.svg"><img src="docs/en/pasos.svg" width="100%" alt="1. Click the M in the menu bar and your open apps show up. 2. Drag an app’s bar; Matiz remembers its volume. 3. Click its icon to mute it; click again to unmute."></picture></p>
+
+## An equalizer that makes sense
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/en/ecualizador-celular.png"><img src="docs/en/ecualizador.png" width="100%" alt="The equalizer open in the Matiz window: five colored bars named Bass, Body, Vocals, Clarity and Treble, with the Music sound selected."></picture></p>
+
+It works for the whole Mac and **each output remembers its own**: your headphones and speakers can sound different. It’s off by default, and calling apps are left out so voices stay clear.
 
 ## A volume for every moment
 
-<img src="docs/uses.svg" width="100%" alt="On a video call, turn down the music and not the voices. Playing with friends, hear your team and not just the game. Studying or working, soft music and no distractions. Watching a movie, everything else goes quiet.">
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/en/usos-celular.svg"><img src="docs/en/usos.svg" width="100%" alt="On a video call, turn down the music and not the voices. Playing with friends, hear your team and not just the game. Studying or working, soft music and no distractions. Watching a movie, everything else goes quiet."></picture></p>
 
 You can also:
 
@@ -25,17 +27,9 @@ You can also:
 - **Change the audio output** by right-clicking the **M**.
 - **Hear your console on your Mac** if it’s connected through a USB capture card.
 
-## An equalizer that makes sense
-
-<p align="center"><img src="docs/equalizer.png" width="340" alt="The equalizer open in the Matiz window: five colored bars named Bass, Body, Vocals, Clarity and Treble, with the Music sound selected."></p>
-
-Five bars form the M: bass, body, vocals, clarity and treble. Pick a ready-made sound or **move them to your taste**. It works for the whole Mac and each output remembers its own, so your headphones and speakers can sound different.
-
-It’s off by default. Calling apps are left out, so voices stay clear.
-
 ## Silence for you, music for your audience
 
-<img src="docs/live.svg" width="100%" alt="You: Spotify muted on your Mac. Your audience: the music stays in the stream.">
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/en/directo-celular.svg"><img src="docs/en/directo.svg" width="100%" alt="You: Spotify muted on your Mac. Your audience: the music stays in the stream."></picture></p>
 
 If you stream with OBS, you can mute Spotify on your Mac and OBS keeps receiving it.
 
@@ -75,6 +69,10 @@ Matiz **doesn’t record, store or send** what you hear. It only connects to the
 
 Matiz keeps it simple: open, drag, done. If you need effects, a more detailed equalizer or corrections for your headphone model, FineTune or SoundSource will suit you better.
 
+<details>
+<summary><strong>Compare with FineTune, Background Music and SoundSource</strong></summary>
+<br>
+
 | | Matiz | [FineTune](https://github.com/ronitsingh10/FineTune) | [Background Music](https://github.com/kyleneideck/BackgroundMusic) | [SoundSource](https://rogueamoeba.com/soundsource/) |
 | --- | :---: | :---: | :---: | :---: |
 | Price | Free | Free | Free | 49 USD, with a free trial |
@@ -87,6 +85,7 @@ Matiz keeps it simple: open, drag, done. If you need effects, a more detailed eq
 | Open source | MIT | GPL v3 | GPL v2 | No |
 
 <sub>Taken from their official pages on December 27, 2026. “–” means they don’t mention it.</sub>
+</details>
 
 ## Questions
 

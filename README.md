@@ -1,22 +1,24 @@
-<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest"><img src="docs/portada.svg" width="100%" alt="Matiz. Cada app, a su volumen. Baja la música sin bajar la llamada. Gratis para Mac."></a></p>
+<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest"><picture><source media="(max-width: 600px)" srcset="docs/es/portada-celular.gif"><img src="docs/es/portada.gif" width="100%" alt="Matiz. Baja la música. No la llamada. Un volumen para cada app, desde la barra de menú. En la ventana, Spotify baja de 100 a 28 y FaceTime sigue en 100."></picture></a></p>
 
-<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg"><img src="docs/descargar.svg" height="60" alt="Descargar para Mac"></a></p>
+<p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg"><img src="docs/es/descargar.svg" height="60" alt="Descargar para Mac"></a></p>
 
 <p align="center">Gratis y de código abierto. Para macOS 14.4 o posterior.<br>Español | <a href="README.en.md">English</a></p>
 
 Tu Mac tiene un solo volumen para todo. Si bajas la música, también bajas la llamada. **Matiz le da un volumen a cada aplicación**, desde la barra de menú.
 
-<img src="docs/demo.gif" width="100%" alt="Demostración con la ventana de Matiz: se abre desde la M de la barra de menú, Spotify baja de 100 a 28 mientras FaceTime sigue igual, y un clic silencia Safari y otro lo devuelve.">
-
 ## Úsala en tres pasos
 
-1. **Haz clic en la M** de la barra de menú. Verás las apps abiertas que pueden sonar.
-2. **Arrastra la barra** de una app para subirla o bajarla. Matiz recuerda el volumen de cada una.
-3. **Haz clic en su icono** para silenciarla. Otro clic y vuelve a oírse.
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/es/pasos-celular.svg"><img src="docs/es/pasos.svg" width="100%" alt="1. Haz clic en la M de la barra de menú y aparecen tus apps abiertas. 2. Mueve la barra de una app; Matiz recuerda su volumen. 3. Haz clic en su icono para silenciarla; otro clic y vuelve."></picture></p>
+
+## Un ecualizador que se entiende
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/es/ecualizador-celular.png"><img src="docs/es/ecualizador.png" width="100%" alt="El ecualizador abierto en la ventana de Matiz: cinco barras de colores llamadas Graves, Cuerpo, Voces, Claridad y Brillo, con el sonido Música elegido."></picture></p>
+
+Funciona para toda la Mac y **cada salida recuerda el suyo**: tus audífonos y tus parlantes pueden sonar distinto. Viene apagado, y las apps de llamadas quedan fuera para no estropear la voz.
 
 ## Un volumen para cada momento
 
-<img src="docs/usos.svg" width="100%" alt="En una videollamada, bajas la música y no las voces. Jugando con amigos, oyes a tu equipo y no solo el juego. Estudiando o trabajando, música suave y sin distracciones. Viendo una película, lo demás se calla sin cerrarlo.">
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/es/usos-celular.svg"><img src="docs/es/usos.svg" width="100%" alt="En una videollamada, bajas la música y no las voces. Jugando con amigos, oyes a tu equipo y no solo el juego. Estudiando o trabajando, música suave y sin distracciones. Viendo una película, lo demás se calla sin cerrarlo."></picture></p>
 
 También puedes:
 
@@ -25,17 +27,9 @@ También puedes:
 - **Cambiar la salida de audio**, con clic derecho en la **M**.
 - **Oír tu consola en la Mac**, si la tienes conectada con una capturadora USB.
 
-## Un ecualizador que se entiende
-
-<p align="center"><img src="docs/ecualizador.png" width="340" alt="El ecualizador abierto en la ventana de Matiz: cinco barras de colores llamadas Graves, Cuerpo, Voces, Claridad y Brillo, con el sonido Música elegido."></p>
-
-Cinco barras forman la M: graves, cuerpo, voces, claridad y brillo. Elige un sonido listo o **muévelas a tu gusto**. Funciona para toda la Mac y cada salida recuerda el suyo, así que tus audífonos y tus parlantes pueden sonar distinto.
-
-Viene apagado. Las apps de llamadas quedan fuera, para no estropear la voz.
-
 ## Tú en silencio, tu público con música
 
-<img src="docs/directo.svg" width="100%" alt="Tú: Spotify en silencio en tu Mac. Tu público: la música sigue en el directo.">
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/es/directo-celular.svg"><img src="docs/es/directo.svg" width="100%" alt="Tú: Spotify en silencio en tu Mac. Tu público: la música sigue en el directo."></picture></p>
 
 Si transmites con OBS, puedes silenciar Spotify en tu Mac y OBS lo sigue recibiendo.
 
@@ -75,6 +69,10 @@ Matiz **no graba, no guarda y no envía** lo que oyes. Solo se conecta a interne
 
 Matiz apuesta por lo sencillo: abrir, arrastrar y listo. Si necesitas efectos, un ecualizador más detallado o correcciones para tu modelo de audífonos, FineTune o SoundSource te servirán más.
 
+<details>
+<summary><strong>Comparar con FineTune, Background Music y SoundSource</strong></summary>
+<br>
+
 | | Matiz | [FineTune](https://github.com/ronitsingh10/FineTune) | [Background Music](https://github.com/kyleneideck/BackgroundMusic) | [SoundSource](https://rogueamoeba.com/soundsource/) |
 | --- | :---: | :---: | :---: | :---: |
 | Precio | Gratis | Gratis | Gratis | 49 USD, con prueba gratis |
@@ -87,6 +85,7 @@ Matiz apuesta por lo sencillo: abrir, arrastrar y listo. Si necesitas efectos, u
 | Código abierto | MIT | GPL v3 | GPL v2 | No |
 
 <sub>Datos de sus páginas oficiales, consultadas el 27 de diciembre de 2026. «–» significa que no lo mencionan.</sub>
+</details>
 
 ## Preguntas frecuentes
 
