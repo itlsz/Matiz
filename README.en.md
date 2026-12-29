@@ -2,7 +2,7 @@
 
 <p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg"><img src="docs/en/descargar.svg" height="60" alt="Download for Mac"></a></p>
 
-<p align="center">Free and open source. For macOS 14.4 or later.<br><a href="README.md">Español</a> | English</p>
+<p align="center">Free. For macOS 14.4 or later.<br><a href="README.md">Español</a> | English</p>
 
 Your Mac has a single volume for everything. Turn down the music and the call goes down too. **Matiz gives each app its own volume**, right from the menu bar.
 
@@ -82,7 +82,7 @@ Matiz keeps it simple: open, drag, done. If you need effects, a more detailed eq
 | Equalizer | 5 bars | 10 bands | – | 10 bands |
 | Different output for each app | Yes | Yes | – | Yes |
 | Hear a console through a USB capture card | Yes | – | – | – |
-| Open source | MIT | GPL v3 | GPL v2 | No |
+| Open source | No | GPL v3 | GPL v2 | No |
 
 <sub>Taken from their official pages on December 27, 2026. “–” means they don’t mention it.</sub>
 </details>
@@ -123,7 +123,7 @@ Check that it isn't muted in Matiz. Then check the system audio recording permis
 <summary><strong>Why does macOS say it can't verify it?</strong></summary>
 <br>
 
-Notarizing it requires a paid Apple developer account. If you prefer, review the code and [build it yourself](#the-code).
+Notarizing it requires a paid Apple developer account. The code is public so you can review it.
 </details>
 
 <details>
@@ -156,15 +156,7 @@ Right-click the **M** and choose **Quit Matiz**. To uninstall it, then move the 
 
 ## The code
 
-Made with Swift, SwiftUI and Core Audio, with no external libraries. With the Xcode tools installed (`xcode-select --install`):
-
-```bash
-git clone https://github.com/itlsz/Matiz.git
-cd Matiz
-./construir.sh
-```
-
-The app is created at `construido/Matiz.app`. Run `./construir.sh dmg` to create the installer too.
+Made with Swift, SwiftUI and Core Audio, with no external libraries.
 
 <details>
 <summary><strong>How it works inside</strong></summary>
@@ -184,11 +176,9 @@ To protect another app, or to keep it always inside Matiz while you use OBS, edi
 
 **You don't need to code.** If something fails or you have an idea, [write it here](https://github.com/itlsz/Matiz/issues). For a bug, include your Mac model, macOS version and how to repeat it.
 
-**If you code**, read [how to contribute](CONTRIBUTING.md) (in Spanish), fork the project, test your change and send a pull request. I review it before adding it.
-
 Did it help? **Leave a star** so more people can find it.
 
 <br>
 
-<p align="center">Created by <a href="https://github.com/itlsz">iTLSZ</a> under the <a href="LICENSE">MIT license</a>.<br>
+<p align="center">Created by <a href="https://github.com/itlsz">Luis López (iTLSZ)</a>. <a href="LICENSE">All rights reserved</a>.<br>
 <sub>Matiz is not affiliated with Apple, OBS, Spotify or TikTok.</sub></p>

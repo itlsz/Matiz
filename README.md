@@ -2,7 +2,7 @@
 
 <p align="center"><a href="https://github.com/itlsz/Matiz/releases/latest/download/Matiz.dmg"><img src="docs/es/descargar.svg" height="60" alt="Descargar para Mac"></a></p>
 
-<p align="center">Gratis y de código abierto. Para macOS 14.4 o posterior.<br>Español | <a href="README.en.md">English</a></p>
+<p align="center">Gratis. Para macOS 14.4 o posterior.<br>Español | <a href="README.en.md">English</a></p>
 
 Tu Mac tiene un solo volumen para todo. Si bajas la música, también bajas la llamada. **Matiz le da un volumen a cada aplicación**, desde la barra de menú.
 
@@ -82,7 +82,7 @@ Matiz apuesta por lo sencillo: abrir, arrastrar y listo. Si necesitas efectos, u
 | Ecualizador | 5 barras | 10 bandas | – | 10 bandas |
 | Salida distinta para cada app | Sí | Sí | – | Sí |
 | Oír una consola con capturadora USB | Sí | – | – | – |
-| Código abierto | MIT | GPL v3 | GPL v2 | No |
+| Código abierto | No | GPL v3 | GPL v2 | No |
 
 <sub>Datos de sus páginas oficiales, consultadas el 27 de diciembre de 2026. «–» significa que no lo mencionan.</sub>
 </details>
@@ -123,7 +123,7 @@ Comprueba que no esté en silencio en Matiz. Si sigue igual, revisa el permiso d
 <summary><strong>¿Por qué macOS dice que no puede verificarla?</strong></summary>
 <br>
 
-Porque notarizarla requiere una cuenta de desarrollador de Apple, que es de pago. Si lo prefieres, revisa el código y [compílala tú](#el-código).
+Porque notarizarla requiere una cuenta de desarrollador de Apple, que es de pago. El código está a la vista para que puedas revisarlo.
 </details>
 
 <details>
@@ -156,15 +156,7 @@ Haz clic derecho en la **M** y elige **Salir de Matiz**. Para desinstalarla, mue
 
 ## El código
 
-Hecho con Swift, SwiftUI y Core Audio, sin bibliotecas externas. Con las herramientas de Xcode instaladas (`xcode-select --install`):
-
-```bash
-git clone https://github.com/itlsz/Matiz.git
-cd Matiz
-./construir.sh
-```
-
-La app queda en `construido/Matiz.app`. Con `./construir.sh dmg` creas también el instalador.
+Hecho con Swift, SwiftUI y Core Audio, sin bibliotecas externas.
 
 <details>
 <summary><strong>Cómo funciona por dentro</strong></summary>
@@ -184,11 +176,9 @@ Para proteger otra aplicación o mantenerla siempre dentro de Matiz mientras usa
 
 **No necesitas saber programar.** Si algo falla o tienes una idea, [escríbela aquí](https://github.com/itlsz/Matiz/issues). Si es un error, cuenta qué Mac tienes, tu versión de macOS y cómo repetirlo.
 
-**Si programas**, lee [cómo contribuir](CONTRIBUTING.md), haz un *fork*, prueba tu cambio y envía un *pull request*. Lo reviso antes de incorporarlo.
-
 ¿Te sirvió? **Deja una estrella** para que más personas lo encuentren.
 
 <br>
 
-<p align="center">Creado por <a href="https://github.com/itlsz">iTLSZ</a> con <a href="LICENSE">licencia MIT</a>.<br>
+<p align="center">Creado por <a href="https://github.com/itlsz">Luis López (iTLSZ)</a>. <a href="LICENSE">Todos los derechos reservados</a>.<br>
 <sub>Matiz no está afiliado a Apple, OBS, Spotify ni TikTok.</sub></p>
